@@ -37,6 +37,17 @@ jobs:
           npx vite build
           npx svelte-check --ignore '.routify' --no-tsconfig
 
+      - name: Download Vosk STT model
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path resources/vosk | Out-Null
+          Invoke-WebRequest `
+            -Uri "https://alphacephei.com/vosk/models/vosk-model-small-ru-0.22.zip" `
+            -OutFile vosk-model.zip `
+            -UseBasicParsing
+          Expand-Archive vosk-model.zip -DestinationPath resources/vosk -Force
+          Remove-Item vosk-model.zip
+
       - name: Build release binaries
         run: cargo build --release
 
@@ -59,8 +70,8 @@ jobs:
             Copy-Item "libvosk.dll" "$artifactDir\"
           }
 
-          # Resources (commands, scripts, sound, keywords — not vosk models, too large)
-          $resourceDirs = @("commands", "scripts", "sound", "keywords")
+          # Resources (vosk model downloaded in CI, bundled for zero-setup user experience)
+          $resourceDirs = @("commands", "scripts", "sound", "keywords", "vosk")
           foreach ($dir in $resourceDirs) {
             $src = "resources\$dir"
             if (Test-Path $src) {

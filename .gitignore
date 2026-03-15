@@ -33,7 +33,8 @@ frontend/dist/
 node_modules/
 
 # ── AI / STT Models (download via setup.ps1) ──────────────────────────────────
-resources/vosk/
+resources/vosk/*
+!resources/vosk/.gitkeep
 # Ignore model binaries but track model.toml descriptors
 resources/models/**
 !resources/models/*/
