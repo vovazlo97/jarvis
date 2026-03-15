@@ -24,7 +24,7 @@
 - **Version:** 0.5.3 (Phase E2 complete → Phase E3 in progress)
 - **Active branch:** feature/phase-e3-plugin-ecosystem
 - **Phase:** E3 Plugin Ecosystem Bootstrap (target v0.8.0)
-- **Last milestone:** TASK-061 done (2026-03-15) — First real demo plugin `hello-world` created. Plugin command dirs now wired into startup before `command_registry::load()` so plugin-defined commands are actually executable. `plugins/hello-world/plugin.json` + `command.toml` + `greet.lua` created. `main.rs` restructured: plugin scan now runs before registry load and extends `cmds` via `parse_commands_from_dirs()`.
+- **Last milestone:** TASK-062 done (2026-03-15) — `jarvis.sysinfo` Lua API added to jarvis-core (`cpu_usage()`, `memory()`). `sysinfo` crate wired into `lua` feature. `plugins/system-info` demo plugin created — reports CPU load + RAM via notify on voice command.
 
 ## Known Issues & Technical Debt
 

@@ -1,0 +1,17 @@
+{
+  "id": "system-info",
+  "version": "1.0.0",
+  "name": "System Info",
+  "description": "Reports CPU load and RAM usage — demonstrates jarvis.sysinfo Lua API",
+  "author": "jarvis-community",
+  "commands": ["system-info"],
+  "agents": [],
+  "capabilities": ["demo"],
+  "permissions": {
+    "filesystem": false,
+    "network": false,
+    "processes": false
+  },
+  "endpoint": null,
+  "signature": null
+}

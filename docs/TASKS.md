@@ -95,7 +95,7 @@
 
 - [x] TASK-060: Create `/plugins/` directory structure and contribution conventions (2026-03-15)
 - [x] TASK-061: Sample plugin: hello-world (Lua, simplest possible — greet by name) (2026-03-15)
-- [ ] TASK-062: Sample plugin: system-info (reports CPU/RAM via Lua sysinfo API)
+- [x] TASK-062: Sample plugin: system-info (reports CPU/RAM via Lua sysinfo API) (2026-03-15)
 - [ ] TASK-063: Sample plugin: automation-stub (shows HTTP + process spawn pattern)
 - [ ] TASK-064: Write Plugin SDK tutorial (docs/plugin-tutorial.md — scaffold → test → publish checklist)
 - [ ] TASK-065: Document Plugin sandbox levels and permissions model (filesystem / network / processes)

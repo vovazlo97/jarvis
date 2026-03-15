@@ -4,4 +4,5 @@ pub mod core;
 pub mod fs;
 pub mod http;
 pub mod state;
+pub mod sysinfo;
 pub mod system;
