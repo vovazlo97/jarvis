@@ -67,7 +67,13 @@
 - [x] TASK-042: Write CODE_OF_CONDUCT.md — Contributor Covenant v2.1 (2026-03-15)
 - [x] TASK-043: Create .github/ISSUE_TEMPLATE/ — bug-report.yml, feature-request.yml, plugin-submission.yml (2026-03-15)
 - [x] TASK-044: Create .github/pull_request_template.md — TASK-ID link, checklist (tests, docs, clippy, fmt) (2026-03-15)
-- [ ] TASK-047: Cut first real release — tag v0.5.0 → verify release.yml fires → artifact appears in GitHub Releases
+- [x] TASK-047: Cut first real release — v0.5.3 released (2026-03-15)
+  - Fixed release.yml: vite before svelte-check, Inno Setup installer, vosk download
+  - Fixed installer.iss: jarvis-gui.exe + jarvis-app.exe both bundled, libpv_porcupine.dll added
+  - Fixed pvrecorder crash: .library_path() override + updated libpv_recorder.dll (802KB→961KB)
+  - Fixed version sync: Cargo.toml + tauri.conf.json + package.json + installer.iss all → 0.5.3
+  - CI smoke test: size check + source file presence (no blocking Start-Process)
+  - Releases v0.5.0, v0.5.1, v0.5.2 deleted; v0.5.3 is Latest
 
 ---
 

@@ -15,13 +15,15 @@
 | ADR-009 | slots_backend normalized case-insensitively | Settings file stores "None" (capital N); GLiNER loader was triggered incorrectly; normalize early in init() | 2026-03-14 |
 | ADR-010 | User data in app_data_dir(), NEVER in resources/ | Two-layer model: bundled (read-only, git) + user (persistent, %APPDATA%\com.priler.jarvis\); merged at startup, user wins; GUI CRUD writes only to user layer; first-run seeding copies bundled defaults | 2026-03-14 |
 | ADR-011 | Linux CI scope: jarvis-core + jarvis-cli --no-default-features only | pv_recorder, rustpotter, kira, rodio require Windows DLLs or ALSA; jarvis-app and jarvis-gui excluded from Linux CI; Windows CI covers full workspace; Phase E target: abstract audio layer for cross-platform | 2026-03-15 |
+| ADR-012 | pvrecorder DLL loaded via explicit .library_path() pointing to exe dir | pv_recorder crate bakes compile-time OUT_DIR into binary via env!("OUT_DIR"); this path doesn't exist after installation; fix: PvRecorderBuilder::new().library_path(&APP_DIR.join("libpv_recorder.dll")); lib/windows/amd64/libpv_recorder.dll must match crate version; CI always overrides with crate build artifact | 2026-03-15 |
+| ADR-013 | Release version bumped in 4 files simultaneously | Cargo.toml [workspace.package], installer.iss #define MyAppVersion, tauri.conf.json "version", frontend/package.json "version"; installer.iss CI value overridden by /DMyAppVersion= but fallback must match; automated check absent — manual discipline required per release | 2026-03-15 |
 
 ## Current State
 
-- **Version:** 0.5.0 (Phase D complete → Phase E1 current sprint)
-- **Active branch:** docs/phase-e-roadmap-redesign
-- **Phase:** E1 — OSS Foundations (target v0.6.0)
-- **Last milestone:** Phase E1 OSS Foundations — CONTRIBUTING.md, CODE_OF_CONDUCT.md, .github/ISSUE_TEMPLATE/ (3 templates + config.yml), pull_request_template.md completed (TASK-041..044, 2026-03-15). TASK-040 (license) blocked pending legal review — see Known Issues. TASK-047 (first release tag) remaining.
+- **Version:** 0.5.3 (Phase E1 complete → Phase E2 next)
+- **Active branch:** main
+- **Phase:** E1 done — moving to E2 Quality & Testing (target v0.7.0)
+- **Last milestone:** v0.5.3 released (2026-03-15) — Phase E1 OSS Foundations complete. CONTRIBUTING.md, CODE_OF_CONDUCT.md, GitHub issue templates, PR template done (TASK-041..044). First real release (TASK-047) shipped after fixing: release.yml CI pipeline, Inno Setup installer (jarvis-gui.exe + jarvis-app.exe), pvrecorder DLL load crash (OUT_DIR bake → runtime path override), version sync across 4 files. TASK-040 (license) still blocked pending legal review.
 
 ## Known Issues & Technical Debt
 
