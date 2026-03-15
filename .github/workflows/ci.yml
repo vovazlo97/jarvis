@@ -63,6 +63,11 @@ jobs:
         with:
           target: x86_64-pc-windows-msvc
       - uses: Swatinem/rust-cache@v2
+      - name: Add native DLLs to PATH
+        shell: pwsh
+        run: |
+          $dllPath = "${{ github.workspace }}\lib\windows\amd64"
+          echo "$dllPath" >> $env:GITHUB_PATH
       # jarvis-gui excluded: Tauri build script requires resources/vosk/ to exist
       # (large Vosk models are not committed to git — downloaded via setup.ps1 only).
       # Unit tests run in debug mode (fast). Integration tests (tests/ dir) require
