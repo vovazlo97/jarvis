@@ -1,0 +1,17 @@
+{
+  "id": "hello-world",
+  "version": "1.0.0",
+  "name": "Hello World",
+  "description": "Greets the user by name — demonstrates Lua slots and notify API",
+  "author": "jarvis-community",
+  "commands": ["hello-world"],
+  "agents": [],
+  "capabilities": ["demo"],
+  "permissions": {
+    "filesystem": false,
+    "network": false,
+    "processes": false
+  },
+  "endpoint": null,
+  "signature": null
+}

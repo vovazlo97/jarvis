@@ -94,7 +94,7 @@ fn main() -> Result<(), String> {
 
     // init commands
     info!("Initializing commands.");
-    let cmds = match commands::parse_commands() {
+    let mut cmds = match commands::parse_commands() {
         Ok(c) => c,
         Err(e) => {
             warn!(
@@ -117,9 +117,7 @@ fn main() -> Result<(), String> {
         script_count
     );
 
-    command_registry::load(cmds);
-
-    // init plugins from plugins/ directory (one level deep, non-fatal)
+    // scan plugins + load their command packs before registry is populated
     {
         use jarvis_core::plugin::manifest;
         let plugins_dir = APP_DIR.join("plugins");
@@ -131,11 +129,25 @@ fn main() -> Result<(), String> {
             );
             for m in &manifests {
                 info!("  Plugin loaded: {} v{} (id={})", m.name, m.version, m.id);
+                let cmd_dir = plugins_dir.join(&m.id).join("commands");
+                if cmd_dir.exists() {
+                    // pass a nonexistent user_dir so only the plugin's bundled commands load
+                    let no_user = std::path::PathBuf::from("__no_user_override__");
+                    let plugin_cmds = commands::parse_commands_from_dirs(&cmd_dir, &no_user);
+                    info!(
+                        "  PluginLoader: {} command pack(s) from plugin '{}'",
+                        plugin_cmds.len(),
+                        m.id
+                    );
+                    cmds.extend(plugin_cmds);
+                }
             }
         } else {
             info!("PluginLoader: plugins/ directory not found — skipping");
         }
     }
+
+    command_registry::load(cmds);
 
     // init audio
     if audio::init().is_err() {

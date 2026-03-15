@@ -1,0 +1,10 @@
+[[commands]]
+id      = "automation-http"
+type    = "lua"
+script  = "http.lua"
+sandbox = "standard"
+timeout = 10000
+
+[commands.phrases]
+en = ["fetch time", "what time is it online", "internet time", "check online time"]
+ru = ["узнай время онлайн", "интернет время", "время по интернету"]

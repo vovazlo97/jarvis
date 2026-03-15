@@ -1,0 +1,13 @@
+[[commands]]
+id      = "hello-world"
+type    = "lua"
+script  = "greet.lua"
+sandbox = "standard"
+timeout = 3000
+
+[commands.phrases]
+en = ["hello {name}", "greet {name}", "say hello to {name}", "hi {name}"]
+ru = ["привет {name}", "поздоровайся с {name}", "скажи привет {name}"]
+
+[commands.slots.name]
+entity = "person name"

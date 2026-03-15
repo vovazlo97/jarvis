@@ -107,6 +107,16 @@ jobs:
           if ($bytes -lt 1MB) { throw "Binary too small ($bytes bytes) — build likely broken" }
           Write-Host "Smoke PASSED"
 
+  validate-plugins:
+    name: Validate plugin manifests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install check-jsonschema
+        run: pip install check-jsonschema
+      - name: Validate plugins/*/plugin.json against schema
+        run: check-jsonschema --schemafile .github/schemas/plugin.schema.json plugins/*/plugin.json
+
   bench:
     name: Benchmarks (informational)
     runs-on: ubuntu-latest

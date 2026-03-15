@@ -1,0 +1,10 @@
+[[commands]]
+id      = "automation-process"
+type    = "lua"
+script  = "process.lua"
+sandbox = "full"
+timeout = 5000
+
+[commands.phrases]
+en = ["run hostname", "what is my hostname", "show computer name"]
+ru = ["имя компьютера", "название компьютера", "покажи имя хоста"]

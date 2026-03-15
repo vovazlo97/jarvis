@@ -1,0 +1,10 @@
+[[commands]]
+id      = "system-info"
+type    = "lua"
+script  = "sysinfo.lua"
+sandbox = "standard"
+timeout = 5000
+
+[commands.phrases]
+en = ["system info", "cpu usage", "ram usage", "how much ram", "system status"]
+ru = ["системная информация", "загрузка процессора", "использование памяти", "сколько памяти"]

@@ -86,6 +86,7 @@ impl LuaEngine {
             api::fs::register(&self.lua, &jarvis, &context.command_path, self.sandbox)?;
         }
 
+        api::sysinfo::register(&self.lua, &jarvis)?;
         api::system::register(&self.lua, &jarvis, self.sandbox)?;
 
         globals
