@@ -59,6 +59,10 @@ __other/
 list.py
 tree.txt
 
+# ── Release artifacts (built by CI, not committed) ────────────────────────────
+/dist/
+logs_CICD_GITHUB/
+
 # ── Misc ──────────────────────────────────────────────────────────────────────
 *.psd
 .worktrees/
