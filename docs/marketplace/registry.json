@@ -1,0 +1,48 @@
+{
+  "schema_version": "1",
+  "updated_at": "2026-03-15T00:00:00Z",
+  "plugins": [
+    {
+      "id": "hello-world",
+      "name": "Hello World",
+      "version": "1.0.0",
+      "description": "Greets the user by name — demonstrates Lua slots and notify API",
+      "author": "jarvis-community",
+      "trust_level": "verified",
+      "download_url": "https://github.com/vovazlo97/jarvis/releases/download/v0.8.0/hello-world-1.0.0.zip",
+      "checksum_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "tags": ["demo", "lua"],
+      "min_jarvis_version": "0.8.0",
+      "homepage": "https://github.com/vovazlo97/jarvis/tree/main/plugins/hello-world",
+      "published_at": "2026-03-15T00:00:00Z"
+    },
+    {
+      "id": "system-info",
+      "name": "System Info",
+      "version": "1.0.0",
+      "description": "Reports CPU load and RAM usage — demonstrates jarvis.sysinfo Lua API",
+      "author": "jarvis-community",
+      "trust_level": "verified",
+      "download_url": "https://github.com/vovazlo97/jarvis/releases/download/v0.8.0/system-info-1.0.0.zip",
+      "checksum_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "tags": ["demo", "lua", "system"],
+      "min_jarvis_version": "0.8.0",
+      "homepage": "https://github.com/vovazlo97/jarvis/tree/main/plugins/system-info",
+      "published_at": "2026-03-15T00:00:00Z"
+    },
+    {
+      "id": "automation-stub",
+      "name": "Automation Stub",
+      "version": "1.0.0",
+      "description": "Reference plugin demonstrating HTTP requests and process spawn patterns",
+      "author": "jarvis-community",
+      "trust_level": "community",
+      "download_url": "https://github.com/vovazlo97/jarvis/releases/download/v0.8.0/automation-stub-1.0.0.zip",
+      "checksum_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "tags": ["demo", "http", "automation"],
+      "min_jarvis_version": "0.8.0",
+      "homepage": "https://github.com/vovazlo97/jarvis/tree/main/plugins/automation-stub",
+      "published_at": "2026-03-15T00:00:00Z"
+    }
+  ]
+}
