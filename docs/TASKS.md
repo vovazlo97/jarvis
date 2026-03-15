@@ -94,7 +94,7 @@
 **Goal:** Create a minimum viable plugin ecosystem — 3 real demo plugins + full SDK docs.
 
 - [x] TASK-060: Create `/plugins/` directory structure and contribution conventions (2026-03-15)
-- [ ] TASK-061: Sample plugin: hello-world (Lua, simplest possible — greet by name)
+- [x] TASK-061: Sample plugin: hello-world (Lua, simplest possible — greet by name) (2026-03-15)
 - [ ] TASK-062: Sample plugin: system-info (reports CPU/RAM via Lua sysinfo API)
 - [ ] TASK-063: Sample plugin: automation-stub (shows HTTP + process spawn pattern)
 - [ ] TASK-064: Write Plugin SDK tutorial (docs/plugin-tutorial.md — scaffold → test → publish checklist)

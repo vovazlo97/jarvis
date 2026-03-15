@@ -24,7 +24,7 @@
 - **Version:** 0.5.3 (Phase E2 complete → Phase E3 in progress)
 - **Active branch:** feature/phase-e3-plugin-ecosystem
 - **Phase:** E3 Plugin Ecosystem Bootstrap (target v0.8.0)
-- **Last milestone:** TASK-060 done (2026-03-15) — Plugin directory scaffold + startup wiring. `plugins/` directory created, `scan_plugins_dir()` wired into startup in `main.rs`, `plugins/README.md` + `docs/plugin-contribution.md` written, ADR-014 recorded.
+- **Last milestone:** TASK-061 done (2026-03-15) — First real demo plugin `hello-world` created. Plugin command dirs now wired into startup before `command_registry::load()` so plugin-defined commands are actually executable. `plugins/hello-world/plugin.json` + `command.toml` + `greet.lua` created. `main.rs` restructured: plugin scan now runs before registry load and extends `cmds` via `parse_commands_from_dirs()`.
 
 ## Known Issues & Technical Debt
 
