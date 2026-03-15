@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [0.5.0] — 2026-03-15
+
 ### Added — Phase D: GitOps
 - GitHub Actions CI workflow (`fmt`, `clippy`, `test-linux`, `test-windows`)
 - GitHub Actions release workflow (Windows binary + ZIP artifact on tag push)
@@ -17,6 +21,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `CODEOWNERS` file assigning @vovazlo97 as owner of all files
 - `CHANGELOG.md` (this file)
 - CI status badge in `README.md`
+
+### Added — Phase E1: OSS Foundations (partial)
+- `CONTRIBUTING.md` — dev setup, build commands, Fast Path rules, commit format, PR checklist
+- `CODE_OF_CONDUCT.md` — Contributor Covenant v2.1 reference + enforcement contact
+- `.github/ISSUE_TEMPLATE/` — bug-report, feature-request, plugin-submission templates + config.yml
+- `.github/pull_request_template.md` — CI checklist with conditional Fast Path / plugin gates
+- Cleaned up stale root files (`INSTRUCTION.md`, `tsk.md`, `Commands.md`)
+- Version synchronized to 0.5.0 across workspace `Cargo.toml` and `installer.iss`
 
 ---
 
@@ -99,7 +111,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-[Unreleased]: https://github.com/vovazlo97/jarvis/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/vovazlo97/jarvis/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/vovazlo97/jarvis/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/vovazlo97/jarvis/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/vovazlo97/jarvis/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/vovazlo97/jarvis/compare/v0.1.0...v0.2.0
