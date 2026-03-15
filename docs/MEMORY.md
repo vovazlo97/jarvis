@@ -24,7 +24,7 @@
 - **Version:** 0.5.3 (Phase E2 complete → Phase E3 in progress)
 - **Active branch:** feature/phase-e3-plugin-ecosystem
 - **Phase:** E3 Plugin Ecosystem Bootstrap (target v0.8.0)
-- **Last milestone:** TASK-064 done (2026-03-15) — `docs/plugin-tutorial.md` written. Covers full lifecycle: scaffold → command → Lua script → test → publish checklist. References all three demo plugins as live examples. Corrects discovery order (plugins load BEFORE command_registry::load, per TASK-061).
+- **Last milestone:** TASK-065 done (2026-03-15) — `docs/plugin-sandbox.md` written. Documents two-layer model (sandbox=enforcement, permissions=declaration), full API availability matrix per sandbox level, fs path rules, permissions flag guidance, use-case decision table, and runtime error messages.
 
 ## Known Issues & Technical Debt
 
