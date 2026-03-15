@@ -24,7 +24,7 @@
 - **Version:** 0.5.3 (Phase E2 complete → Phase E3 in progress)
 - **Active branch:** feature/phase-e3-plugin-ecosystem
 - **Phase:** E3 Plugin Ecosystem Bootstrap (target v0.8.0)
-- **Last milestone:** TASK-065 done (2026-03-15) — `docs/plugin-sandbox.md` written. Documents two-layer model (sandbox=enforcement, permissions=declaration), full API availability matrix per sandbox level, fs path rules, permissions flag guidance, use-case decision table, and runtime error messages.
+- **Last milestone:** TASK-066 done (2026-03-15) — `docs/plugin-compat.md` written. Covers stability tiers (stable/experimental/internal), semver guarantees (patch/minor/major), breaking change definition, deprecation process with example timeline, and current v0.8.0 status table.
 
 ## Known Issues & Technical Debt
 

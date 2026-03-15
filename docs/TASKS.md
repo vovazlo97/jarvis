@@ -99,7 +99,7 @@
 - [x] TASK-063: Sample plugin: automation-stub (shows HTTP + process spawn pattern) (2026-03-15)
 - [x] TASK-064: Write Plugin SDK tutorial (docs/plugin-tutorial.md — scaffold → test → publish checklist) (2026-03-15)
 - [x] TASK-065: Document Plugin sandbox levels and permissions model (filesystem / network / processes) (2026-03-15)
-- [ ] TASK-066: Write Plugin compatibility policy (docs/plugin-compat.md — semver guarantees for plugin API)
+- [x] TASK-066: Write Plugin compatibility policy (docs/plugin-compat.md — semver guarantees for plugin API) (2026-03-15)
 - [ ] TASK-067: Add plugin.json schema validation in CI (jsonschema check on PR)
 
 ---
