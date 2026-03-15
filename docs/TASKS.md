@@ -1,8 +1,10 @@
 # Jarvis Task Board
 
-## 🎯 Current Sprint — Phase A: Core Stabilization
+---
 
-### Done
+## ✅ Completed Phases (Archive)
+
+### Phase A — Core Stabilization (v0.2.0) — DONE
 
 - [x] TASK-000: Create .claude/ infrastructure + CLAUDE.md + MEMORY.md + TASKS.md
 - [x] TASK-001: Implement Event Bus (tokio broadcast channels)
@@ -19,38 +21,25 @@
   - [x] TASK-008-4: GUI commands CRUD → user dir + `seed_user_commands()`
   - [x] TASK-008-5: GUI scripts CRUD → user dir + graceful fallback in `parse_scripts()`
 
-## 🎯 Current Sprint — Phase B: Documentation
-
-### In Progress
-
-### Done
+### Phase B — Documentation (v0.3.0) — DONE
 
 - [x] TASK-009: Fix 40 `cargo clippy -D warnings` violations — MutexGuard across await, &PathBuf→&Path, derivable_impls, dead code, unused imports; commit dd67850 (2026-03-14)
 - [x] TASK-010: Write architecture.md — crate map, Fast Path pipeline, Event Bus, Command Registry, Plugin System, Data Storage, Model Catalog, ADR summary (2026-03-14)
 - [x] TASK-011: Write plugin.md — command packs, Lua scripts, full API reference, sandbox levels, plugin.json schema, agent registry, slots, hot-reload (2026-03-14)
 - [x] TASK-012: Write sdk.md — WebSocket IPC protocol, Tauri invoke API, Rust crate integration, Event Bus, Command/Agent Registry, build commands (2026-03-14)
+- [x] TASK-013: Create docs/roadmap.md — Phase A–E milestones, versioning, future Local AI section (2026-03-14)
 
-## 🎯 Current Sprint — Phase C: Skills + MCP
-
-### In Progress
-
-### Done
+### Phase C — Skills + MCP (v0.4.0) — DONE
 
 - [x] TASK-020: Skill jarvis-architecture — load ADRs + Fast Path context before core changes (2026-03-14)
 - [x] TASK-021: Skill jarvis-fast-path-guardian — enforce Fast Path invariants before audio/STT changes (2026-03-14)
 - [x] TASK-022: Skill jarvis-doc-writer — update docs after feature implementation (2026-03-14)
 - [x] TASK-023: Skill jarvis-commit-bot — generate conventional commit messages (2026-03-14)
 - [x] TASK-024: Skill jarvis-plugin-scaffold — scaffold new plugin skeleton (2026-03-14)
-- [x] TASK-013: Create docs/roadmap.md — Phase A–E milestones, versioning, future Local AI section (2026-03-14)
-
-## 📋 Backlog — Phase C: Skills + MCP
-
 - [x] TASK-025: Configure GitHub MCP server — `claude mcp add github-mcp -- npx -y @modelcontextprotocol/server-github` (2026-03-14)
 - [x] TASK-026: Configure Filesystem MCP server — `claude mcp add filesystem -- npx -y @modelcontextprotocol/server-filesystem .` (2026-03-14)
 
-## 🎯 Current Sprint — Phase D: GitOps
-
-### Done
+### Phase D — GitOps (v0.5.0) — DONE*
 
 - [x] TASK-030: GitHub Actions CI workflow — fmt, clippy, test-linux (ubuntu), test-windows; CI badge in README.md (2026-03-15)
 - [x] TASK-031: Release workflow — push tag v*.*.* → Windows build → jarvis-windows-x64.zip → GitHub Release via softprops/action-gh-release@v2 (2026-03-15)
@@ -58,10 +47,78 @@
 - [x] TASK-033: Dependabot for Cargo.toml — weekly Monday, ignore pv_recorder + rustpotter forks, prefix chore(deps) (2026-03-15)
 - [x] TASK-034: CHANGELOG.md — Keep a Changelog format, retrospective v0.1.0..v0.4.0 + Unreleased Phase D (2026-03-15)
 
-## 📋 Backlog — Phase D: GitOps
+> *Phase D implementation is complete. First real tag (v0.5.0) is cut as TASK-047 in Phase E1.
 
-_(All tasks complete — see Done above)_
+---
 
-## 📋 Backlog — Phase E: Community & Marketplace
+## 🎯 Current Sprint — Phase E1: OSS Foundations (v0.6.0)
 
-_(To be defined)_
+**Goal:** Make the project viable for external contributors.
+
+### Done
+
+- [x] TASK-045: Clean up root floating files (INSTRUCTION.md, tsk.md, CLAUDE(не актуальный).md, Commands.md) (2026-03-15)
+- [x] TASK-046: Sync versions everywhere — workspace Cargo.toml → 0.5.0, installer.iss → 0.5.0 (2026-03-15)
+
+### In Progress
+
+- [ ] TASK-040: Resolve license inconsistency — README says CC BY-NC-SA 4.0, Cargo.toml says GPL-3.0-only; choose one and update all references
+- [ ] TASK-041: Write CONTRIBUTING.md — dev setup (Rust 1.75+, Node 18+, Tauri CLI), coding standards, PR process, test requirements
+- [ ] TASK-042: Write CODE_OF_CONDUCT.md — Contributor Covenant v2.1
+- [ ] TASK-043: Create .github/ISSUE_TEMPLATE/ — bug-report.yml, feature-request.yml, plugin-submission.yml
+- [ ] TASK-044: Create .github/pull_request_template.md — TASK-ID link, checklist (tests, docs, clippy, fmt)
+- [ ] TASK-047: Cut first real release — tag v0.5.0 → verify release.yml fires → artifact appears in GitHub Releases
+
+---
+
+## 📋 Backlog — Phase E2: Quality & Testing Hardening (v0.7.0)
+
+**Goal:** Turn "works on my machine" into "works and is measured."
+
+- [ ] TASK-050: Set up cargo-criterion benchmarks — fast_path P50, stt latency, intent classification
+- [ ] TASK-051: Write integration tests — Fast Path mock pipeline (mock audio input → CommandExecuted event)
+- [ ] TASK-052: Add Windows smoke test job in ci.yml (build + basic startup check)
+- [ ] TASK-053: Structured startup logging — info on model load, intent backend selection, audio device, first-run seeding
+- [ ] TASK-054: Add `cargo bench` step to ci.yml (informational, non-blocking initially; block after E2 complete)
+
+---
+
+## 📋 Backlog — Phase E3: Plugin Ecosystem Bootstrap (v0.8.0)
+
+**Goal:** Create a minimum viable plugin ecosystem — 3 real demo plugins + full SDK docs.
+
+- [ ] TASK-060: Create `/plugins/` directory structure and contribution conventions
+- [ ] TASK-061: Sample plugin: hello-world (Lua, simplest possible — greet by name)
+- [ ] TASK-062: Sample plugin: system-info (reports CPU/RAM via Lua sysinfo API)
+- [ ] TASK-063: Sample plugin: automation-stub (shows HTTP + process spawn pattern)
+- [ ] TASK-064: Write Plugin SDK tutorial (docs/plugin-tutorial.md — scaffold → test → publish checklist)
+- [ ] TASK-065: Document Plugin sandbox levels and permissions model (filesystem / network / processes)
+- [ ] TASK-066: Write Plugin compatibility policy (docs/plugin-compat.md — semver guarantees for plugin API)
+- [ ] TASK-067: Add plugin.json schema validation in CI (jsonschema check on PR)
+
+---
+
+## 📋 Backlog — Phase E4: Marketplace MVP (v0.9.0)
+
+**Goal:** Minimal plugin registry + discovery mechanism.
+
+- [ ] TASK-070: Design plugin registry schema (JSON format, GitHub-hosted, versioned)
+- [ ] TASK-071: Create `jarvis-marketplace` GitHub repo with registry.json
+- [ ] TASK-072: GUI: Marketplace tab — browse available plugins, 1-click install
+- [ ] TASK-073: Implement plugin install from registry (download + validate + activate)
+- [ ] TASK-074: Plugin submission process (docs + PR template for registry repo)
+- [ ] TASK-075: Plugin trust model — verified / community / experimental levels
+- [ ] TASK-076: i18n infrastructure — Fluent (already in deps) exposed to GUI for community translations
+
+---
+
+## 📋 Backlog — Phase E5: Community & Growth (v1.0.0)
+
+**Goal:** Public launch as a fully community-ready OSS project.
+
+- [ ] TASK-080: Enable GitHub Discussions + set up community channels (Discord or Matrix) with welcome message
+- [ ] TASK-081: Write GOVERNANCE.md — maintainers, decision process, major version policy
+- [ ] TASK-082: Label taxonomy + good-first-issue tagging for onboarding new contributors
+- [ ] TASK-083: Public roadmap — GitHub Projects board or pinned issue
+- [ ] TASK-084: Launch plan — ProductHunt, Hacker News, Reddit r/rust + r/selfhosted
+- [ ] TASK-085: v1.0.0 release with full announcement post

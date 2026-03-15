@@ -18,10 +18,10 @@
 
 ## Current State
 
-- **Version:** 0.4.0 (Phase D in progress → v0.5.0 target)
-- **Active branch:** feature/phase-c-skills-mcp
-- **Phase:** D — GitOps
-- **Last milestone:** Phase D complete — .github/workflows/ci.yml + release.yml, dependabot.yml, branch-protection.md, CODEOWNERS, CHANGELOG.md created; CI badge added to README.md (2026-03-15)
+- **Version:** 0.5.0 (Phase D complete → Phase E1 current sprint)
+- **Active branch:** docs/phase-e-roadmap-redesign
+- **Phase:** E1 — OSS Foundations (target v0.6.0)
+- **Last milestone:** Phase E1 roadmap redesign — docs/roadmap.md and TASKS.md rebuilt (5 E-subphases E1–E5); floating root files cleaned; versions synced to 0.5.0; CONTRIBUTING.md + CODE_OF_CONDUCT.md + issue templates + first real release (TASK-040..TASK-047) are next (2026-03-15)
 
 ## Known Issues & Technical Debt
 

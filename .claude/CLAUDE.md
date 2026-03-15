@@ -63,6 +63,8 @@
 | `jarvis-commit-bot` | Перед каждым коммитом |
 | `jarvis-plugin-scaffold` | При создании нового плагина |
 | `tasks` | Управление docs/TASKS.md |
+| `claude-md-improver` | При обновлении CLAUDE.md, roadmap, ADR или project memory |
+| `ci-cd-pipeline-builder` | При работе с GitHub Actions, release workflows, CI конфигурацией |
 
 ### Installed Agents (project)
 | Agent | Зона ответственности | НЕ использовать для |
@@ -85,11 +87,19 @@ error-detective + /systematic-debugging → rust-engineer (фикс) → /verifi
 **LLM / AI фичи (Slow Path):**
 /jarvis-architecture → ai-engineer (дизайн) → architecture-modernizer (если меняем границы) → rust-engineer → /jarvis-commit-bot
 
+**Обновление документации (CLAUDE.md, roadmap, ADR, MEMORY.md):**
+/claude-md-improver → /jarvis-doc-writer → /jarvis-commit-bot
+
+**CI/CD и GitHub Actions изменения:**
+/ci-cd-pipeline-builder → /verification-before-completion → /jarvis-commit-bot
+
 ### Конфликты — чего избегать
 - architecture-modernizer планирует, rust-engineer пишет — никогда не смешивай роли
 - ai-engineer только Slow Path — НИКОГДА Fast Path
 - /jarvis-fast-path-guardian ВСЕГДА после rust-engineer если касаемся audio/STT
 - error-detective только диагностирует → передаёт задачу rust-engineer
+- claude-md-improver только для doc/config файлов — не трогает Rust-код
+- ci-cd-pipeline-builder только для .github/workflows/* — не трогает crates/
 
 ### Skill Creation Rule
 
