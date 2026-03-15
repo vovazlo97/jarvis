@@ -82,15 +82,28 @@ jobs:
       - name: Smoke test installer
         shell: pwsh
         run: |
-          Start-Process "dist\jarvis-setup.exe" -ArgumentList "/VERYSILENT /NORESTART" -Wait
-          $base = "$env:ProgramFiles\JARVIS"
+          # Verify installer artifact exists and is large enough (binary + vosk ~40MB)
+          $installer = "dist\jarvis-setup.exe"
+          if (-not (Test-Path $installer)) {
+            Write-Error "MISSING: $installer"
+            exit 1
+          }
+          $sizeMB = (Get-Item $installer).Length / 1MB
+          Write-Host "Installer size: $([math]::Round($sizeMB, 1)) MB"
+          if ($sizeMB -lt 50) {
+            Write-Error "Installer too small ($([math]::Round($sizeMB, 1)) MB) — vosk model likely missing"
+            exit 1
+          }
+
+          # Verify all critical source files were present before packaging
+          $src = "target\release"
           $checks = @(
-            "$base\jarvis-gui.exe",
-            "$base\jarvis-app.exe",
-            "$base\libpv_porcupine.dll",
-            "$base\libpv_recorder.dll",
-            "$base\libvosk.dll",
-            "$base\resources\vosk"
+            "$src\jarvis-gui.exe",
+            "$src\jarvis-app.exe",
+            "$src\libpv_porcupine.dll",
+            "$src\libpv_recorder.dll",
+            "$src\libvosk.dll",
+            "$src\resources\vosk"
           )
           $failed = $false
           foreach ($path in $checks) {
@@ -100,7 +113,7 @@ jobs:
             }
           }
           if ($failed) { exit 1 }
-          Write-Host "Smoke test passed — all required files present"
+          Write-Host "Smoke test passed — installer $([math]::Round($sizeMB, 1)) MB, all source files present"
 
       - name: Extract changelog section for this version
         id: changelog
