@@ -101,3 +101,26 @@ jobs:
           Write-Host "jarvis-app.exe: $mb MB ($bytes bytes)"
           if ($bytes -lt 1MB) { throw "Binary too small ($bytes bytes) — build likely broken" }
           Write-Host "Smoke PASSED"
+
+  bench:
+    name: Benchmarks (informational)
+    runs-on: ubuntu-latest
+    # Non-blocking: regressions are visible in the artifact but do not fail CI.
+    # Remove continue-on-error once Phase E2 is complete and baselines are established.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install system audio dependencies
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libpulse-dev
+      - uses: Swatinem/rust-cache@v2
+      # Benches cover: command_registry, cosine_sim (intent), commands_hash.
+      # --no-default-features: avoids vosk/fastembed download (per ADR-011).
+      - name: Run benchmarks (jarvis-core, no native features)
+        run: cargo bench -p jarvis-core --no-default-features 2>&1 | tee bench-output.txt
+      - name: Upload benchmark results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bench-results-${{ github.sha }}
+          path: bench-output.txt
