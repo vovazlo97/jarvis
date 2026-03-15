@@ -1,0 +1,69 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Jarvis Plugin Manifest",
+  "description": "Schema for plugin.json manifest files. Stable since v0.8.0 (ADR-014).",
+  "type": "object",
+  "required": ["id", "version", "name", "description", "author", "commands", "agents", "capabilities", "permissions", "endpoint", "signature"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "Unique plugin identifier (kebab-case)"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "Semantic version (MAJOR.MINOR.PATCH)"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Human-readable plugin name"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What this plugin does"
+    },
+    "author": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Plugin author username or org"
+    },
+    "commands": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Command IDs registered by this plugin"
+    },
+    "agents": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Agent IDs registered by this plugin"
+    },
+    "capabilities": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Capability tags (e.g. demo, http, process)"
+    },
+    "permissions": {
+      "type": "object",
+      "required": ["filesystem", "network", "processes"],
+      "additionalProperties": false,
+      "properties": {
+        "filesystem": { "type": "boolean" },
+        "network": { "type": "boolean" },
+        "processes": { "type": "boolean" }
+      },
+      "description": "Sandbox permission flags"
+    },
+    "endpoint": {
+      "type": ["string", "null"],
+      "description": "HTTP endpoint for remote/proxy plugins; null for local plugins"
+    },
+    "signature": {
+      "type": ["string", "null"],
+      "description": "Plugin signature for trust verification; null until signed"
+    }
+  }
+}
