@@ -21,7 +21,7 @@
 - **Version:** 0.5.0 (Phase D complete → Phase E1 current sprint)
 - **Active branch:** docs/phase-e-roadmap-redesign
 - **Phase:** E1 — OSS Foundations (target v0.6.0)
-- **Last milestone:** Phase E1 roadmap redesign — docs/roadmap.md and TASKS.md rebuilt (5 E-subphases E1–E5); floating root files cleaned; versions synced to 0.5.0; CONTRIBUTING.md + CODE_OF_CONDUCT.md + issue templates + first real release (TASK-040..TASK-047) are next (2026-03-15)
+- **Last milestone:** Phase E1 OSS Foundations — CONTRIBUTING.md, CODE_OF_CONDUCT.md, .github/ISSUE_TEMPLATE/ (3 templates + config.yml), pull_request_template.md completed (TASK-041..044, 2026-03-15). TASK-040 (license) blocked pending legal review — see Known Issues. TASK-047 (first release tag) remaining.
 
 ## Known Issues & Technical Debt
 
@@ -29,6 +29,7 @@
 |---|---|---|---|
 | ~~TASK-006~~ | ~~Hot-reload не работает~~ | Root cause найден: intent::reinit() silently skipped embedding backend | Закрыт |
 | ~~TASK-009~~ | ~~`cargo clippy -D warnings` fails — 40 violations~~ | Исправлено: MutexGuard await, &PathBuf→&Path, derivable_impls, dead code; commit dd67850 | Закрыт |
+| TASK-040 | License inconsistency — LICENSE.txt = CC BY-NC-SA 4.0, Cargo.toml = GPL-3.0-only | Лицензия не изменяется до отдельного юридического решения. TASK-040 заблокирована. | Blocked |
 
 ## Key Contacts & Context
 

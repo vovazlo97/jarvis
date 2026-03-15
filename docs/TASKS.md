@@ -62,11 +62,11 @@
 
 ### In Progress
 
-- [ ] TASK-040: Resolve license inconsistency — README says CC BY-NC-SA 4.0, Cargo.toml says GPL-3.0-only; choose one and update all references
-- [ ] TASK-041: Write CONTRIBUTING.md — dev setup (Rust 1.75+, Node 18+, Tauri CLI), coding standards, PR process, test requirements
-- [ ] TASK-042: Write CODE_OF_CONDUCT.md — Contributor Covenant v2.1
-- [ ] TASK-043: Create .github/ISSUE_TEMPLATE/ — bug-report.yml, feature-request.yml, plugin-submission.yml
-- [ ] TASK-044: Create .github/pull_request_template.md — TASK-ID link, checklist (tests, docs, clippy, fmt)
+- [~] TASK-040: Resolve license inconsistency — README says CC BY-NC-SA 4.0, Cargo.toml says GPL-3.0-only (**BLOCKED — requires separate legal review; no license files changed until decision is made**)
+- [x] TASK-041: Write CONTRIBUTING.md — dev setup (Rust 1.75+, Node 18+, Tauri CLI), coding standards, PR process, test requirements (2026-03-15)
+- [x] TASK-042: Write CODE_OF_CONDUCT.md — Contributor Covenant v2.1 (2026-03-15)
+- [x] TASK-043: Create .github/ISSUE_TEMPLATE/ — bug-report.yml, feature-request.yml, plugin-submission.yml (2026-03-15)
+- [x] TASK-044: Create .github/pull_request_template.md — TASK-ID link, checklist (tests, docs, clippy, fmt) (2026-03-15)
 - [ ] TASK-047: Cut first real release — tag v0.5.0 → verify release.yml fires → artifact appears in GitHub Releases
 
 ---
