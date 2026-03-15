@@ -29,6 +29,12 @@ serde_json.workspace = true
 platform-dirs.workspace = true
 parking_lot.workspace = true
 
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "json"] }
+sha2.workspace = true
+hex = "0.4"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+tokio = { version = "1", features = ["rt", "macros"] }
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
