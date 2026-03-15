@@ -141,3 +141,25 @@ settings-gliner-models-hint = No GLiNER models found.
 search-error-not-running = Assistant is not running
 search-error-failed = Failed to execute command
 settings-no-voices = No voices found
+
+# ### NAVIGATION
+nav-main = Main
+nav-commands = Commands
+nav-scripts = Scripts
+nav-marketplace = Marketplace
+nav-settings = Settings
+
+# ### MARKETPLACE
+marketplace-title = Plugin Marketplace
+marketplace-loading = Loading plugins...
+marketplace-error = Failed to load registry. Check your connection.
+marketplace-install = Install
+marketplace-installed = Installed
+marketplace-installing = Installing...
+marketplace-trust-verified = Verified
+marketplace-trust-community = Community
+marketplace-trust-experimental = Experimental
+marketplace-by = by
+marketplace-requires = Requires Jarvis
+marketplace-install-success = Plugin installed successfully!
+marketplace-install-error = Install failed:
