@@ -163,3 +163,4 @@ marketplace-by = by
 marketplace-requires = Requires Jarvis
 marketplace-install-success = Plugin installed successfully!
 marketplace-install-error = Install failed:
+marketplace-retry = Retry

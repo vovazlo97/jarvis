@@ -163,3 +163,4 @@ marketplace-by = автор
 marketplace-requires = Потребує Jarvis
 marketplace-install-success = Плагін успішно встановлено!
 marketplace-install-error = Помилка встановлення:
+marketplace-retry = Повторити
