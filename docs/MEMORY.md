@@ -21,10 +21,10 @@
 
 ## Current State
 
-- **Version:** 0.5.3 (Phase E2 complete → Phase E3 in progress)
-- **Active branch:** feature/phase-e3-plugin-ecosystem
-- **Phase:** E3 Plugin Ecosystem Bootstrap (target v0.8.0)
-- **Last milestone:** TASK-067 done (2026-03-15) — plugin.json schema validation in CI. `.github/schemas/plugin.schema.json` (JSON Schema draft-07) + `validate-plugins` CI job using `check-jsonschema`. All 3 existing plugin manifests pass. Phase E3 complete.
+- **Version:** 0.9.0 (Phase E4 complete → Phase E5 in progress)
+- **Active branch:** feature/phase-e4-marketplace
+- **Phase:** E5 Community & Growth (target v1.0.0)
+- **Last milestone:** TASK-076 done (2026-03-15) — Phase E4 complete. Plugin Marketplace MVP: registry schema, fetch_marketplace + install_plugin Tauri commands, Marketplace GUI tab, submission + trust docs, i18n for marketplace + nav.
 
 ## Known Issues & Technical Debt
 

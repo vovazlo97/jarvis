@@ -141,3 +141,26 @@ settings-gliner-models-hint = Модели GLiNER не найдены.
 search-error-not-running = Ассистент не запущен
 search-error-failed = Не удалось выполнить команду
 settings-no-voices = Голоса не найдены
+
+# ### NAVIGATION
+nav-main = Главная
+nav-commands = Команды
+nav-scripts = Скрипты
+nav-marketplace = Магазин
+nav-settings = Настройки
+
+# ### MARKETPLACE
+marketplace-title = Магазин плагинов
+marketplace-loading = Загрузка плагинов...
+marketplace-error = Не удалось загрузить реестр. Проверьте подключение.
+marketplace-install = Установить
+marketplace-installed = Установлен
+marketplace-installing = Установка...
+marketplace-trust-verified = Проверен
+marketplace-trust-community = Сообщество
+marketplace-trust-experimental = Экспериментальный
+marketplace-by = автор
+marketplace-requires = Требует Jarvis
+marketplace-install-success = Плагин успешно установлен!
+marketplace-install-error = Ошибка установки:
+marketplace-retry = Повторить

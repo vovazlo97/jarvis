@@ -42,3 +42,7 @@ pub use voices::*;
 // import scripts commands
 mod scripts;
 pub use scripts::*;
+
+// import marketplace commands
+pub mod marketplace;
+pub use marketplace::*;
