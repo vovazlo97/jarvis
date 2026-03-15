@@ -262,3 +262,31 @@ GUI читает каталог динамически. Код не меняет
 
 **Rule:** All Tauri CRUD commands (`create_command_pack`, `save_script`, etc.) MUST write to
 `user_commands_dir()` / `user_scripts_dir()`. Violation = data loss on rebuild.
+
+## 11. CI/CD Rules
+
+### Release Build Contract
+- Релиз ВСЕГДА собирается как `jarvis-setup.exe` через Inno Setup
+- Vosk STT модель скачивается в CI автоматически — НИКОГДА не коммитится в git
+- Финальный `jarvis-setup.exe` должен весить > 50MB (бинарник + vosk ~40MB)
+- Пользователь получает zero-setup опыт: скачал → установил → работает
+
+### Инварианты installer.iss
+- `OutputBaseFilename=jarvis-setup` — фиксированное имя, никогда не менять
+- Версия только через `#ifndef MyAppVersion` + CI-параметр `/DMyAppVersion=`
+- Vosk-модель ВСЕГДА включена в секцию `[Files]`
+- DLL-файлы с флагом `skipifsourcedoesntexist` — не падаем если опциональная dll отсутствует
+
+### Инварианты release.yml
+- `files:` в `softprops/action-gh-release` — только прямые слэши (`dist/jarvis-setup.exe`)
+- Шаг "Download Vosk STT model" ВСЕГДА перед `cargo build`
+- Версия передаётся через `${{ github.ref_name }}` — не хардкодится
+
+### Что НЕ делать
+- НЕ коммитить vosk-модели (> 40MB) — только `resources/vosk/.gitkeep`
+- НЕ использовать обратные слэши в `files:` параметре action-gh-release
+- НЕ хардкодить версию в installer.iss
+
+### CI/CD Flow (Release)
+При любых изменениях `.github/workflows/release.yml` или `installer.iss`:
+`/ci-cd-pipeline-builder` → `/verification-before-completion` → `/jarvis-commit-bot`

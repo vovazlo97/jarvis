@@ -60,6 +60,19 @@ jobs:
           # DLLs — copy from lib/windows/amd64 to target\release\ for Inno Setup [Files]
           Copy-Item "lib\windows\amd64\*.dll" "target\release\" -Force
 
+          # Override libpv_recorder.dll with the version-matched DLL from crate build artifacts.
+          # lib/windows/amd64/libpv_recorder.dll can go stale when the crate updates;
+          # the build artifact is always the correct version for the compiled bindings.
+          $pvDll = Get-ChildItem "target\release\build\pv_recorder-*\out\lib\windows\amd64\libpv_recorder.dll" |
+                   Select-Object -First 1
+          if ($pvDll) {
+            Copy-Item $pvDll.FullName "target\release\libpv_recorder.dll" -Force
+            Write-Host "libpv_recorder.dll: using crate build artifact $($pvDll.FullName)"
+          } else {
+            Write-Error "libpv_recorder.dll not found in crate build artifacts"
+            exit 1
+          }
+
           # Resources — copy from repo root resources\ to target\release\resources\
           # New-Item first to avoid Copy-Item placing the source dir *inside* an existing dest dir
           $resDirs = @("commands", "scripts", "sound", "keywords", "rustpotter", "vosk", "models")
