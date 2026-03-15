@@ -119,6 +119,24 @@ fn main() -> Result<(), String> {
 
     command_registry::load(cmds);
 
+    // init plugins from plugins/ directory (one level deep, non-fatal)
+    {
+        use jarvis_core::plugin::manifest;
+        let plugins_dir = APP_DIR.join("plugins");
+        if plugins_dir.exists() {
+            let manifests = manifest::scan_plugins_dir(&plugins_dir);
+            info!(
+                "PluginLoader: found {} plugin(s) in plugins/",
+                manifests.len()
+            );
+            for m in &manifests {
+                info!("  Plugin loaded: {} v{} (id={})", m.name, m.version, m.id);
+            }
+        } else {
+            info!("PluginLoader: plugins/ directory not found — skipping");
+        }
+    }
+
     // init audio
     if audio::init().is_err() {
         // @TODO. Allow continuing even without audio?

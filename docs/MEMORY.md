@@ -17,13 +17,14 @@
 | ADR-011 | Linux CI scope: jarvis-core + jarvis-cli --no-default-features only | pv_recorder, rustpotter, kira, rodio require Windows DLLs or ALSA; jarvis-app and jarvis-gui excluded from Linux CI; Windows CI covers full workspace; Phase E target: abstract audio layer for cross-platform | 2026-03-15 |
 | ADR-012 | pvrecorder DLL loaded via explicit .library_path() pointing to exe dir | pv_recorder crate bakes compile-time OUT_DIR into binary via env!("OUT_DIR"); this path doesn't exist after installation; fix: PvRecorderBuilder::new().library_path(&APP_DIR.join("libpv_recorder.dll")); lib/windows/amd64/libpv_recorder.dll must match crate version; CI always overrides with crate build artifact | 2026-03-15 |
 | ADR-013 | Release version bumped in 4 files simultaneously | Cargo.toml [workspace.package], installer.iss #define MyAppVersion, tauri.conf.json "version", frontend/package.json "version"; installer.iss CI value overridden by /DMyAppVersion= but fallback must match; automated check absent — manual discipline required per release | 2026-03-15 |
+| ADR-014 | Plugin directory at project root `plugins/`, scanned at startup via `manifest::scan_plugins_dir()` | Plugins loaded before audio/intent init; non-fatal (invalid manifests skipped with WARN); contribution conventions in `docs/plugin-contribution.md`; plugin.json schema stable from v0.8.0 | 2026-03-15 |
 
 ## Current State
 
-- **Version:** 0.5.3 (Phase E1 complete → Phase E2 next)
-- **Active branch:** main
-- **Phase:** E1 done — moving to E2 Quality & Testing (target v0.7.0)
-- **Last milestone:** v0.5.3 released (2026-03-15) — Phase E1 OSS Foundations complete. CONTRIBUTING.md, CODE_OF_CONDUCT.md, GitHub issue templates, PR template done (TASK-041..044). First real release (TASK-047) shipped after fixing: release.yml CI pipeline, Inno Setup installer (jarvis-gui.exe + jarvis-app.exe), pvrecorder DLL load crash (OUT_DIR bake → runtime path override), version sync across 4 files. TASK-040 (license) still blocked pending legal review.
+- **Version:** 0.5.3 (Phase E2 complete → Phase E3 in progress)
+- **Active branch:** feature/phase-e3-plugin-ecosystem
+- **Phase:** E3 Plugin Ecosystem Bootstrap (target v0.8.0)
+- **Last milestone:** TASK-060 done (2026-03-15) — Plugin directory scaffold + startup wiring. `plugins/` directory created, `scan_plugins_dir()` wired into startup in `main.rs`, `plugins/README.md` + `docs/plugin-contribution.md` written, ADR-014 recorded.
 
 ## Known Issues & Technical Debt
 
