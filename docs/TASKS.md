@@ -85,7 +85,7 @@
 - [x] TASK-051: Write integration tests — Fast Path mock pipeline; pipeline_commands (9 tests, no-features) + pipeline_eventbus (7 tests, jarvis_app feature); covers event ordering, fuzzy lookup, hash consistency, channel capacity (2026-03-15)
 - [x] TASK-052: Add Windows smoke test job in ci.yml — smoke-windows: release build + jarvis-app.exe size check (>1MB); test-windows split: unit tests debug + integration tests per-file with correct feature flags to avoid MSVC PDB LNK1318 (2026-03-15)
 - [x] TASK-053: Structured startup logging — startup summary banner (intent backend, audio device, commands, scripts); GUI logging init moved before seeding; eprintln! replaced with info!/warn! (2026-03-15)
-- [ ] TASK-054: Add `cargo bench` step to ci.yml (informational, non-blocking initially; block after E2 complete)
+- [x] TASK-054: Add `cargo bench` step to ci.yml — bench job on ubuntu-latest, continue-on-error: true, uploads bench-results artifact; block after E2 baselines established (2026-03-15)
 
 ---
 
