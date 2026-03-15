@@ -3,6 +3,7 @@
 ![JARVIS Voice Assistant](poster.jpg)
 
 [![CI](https://github.com/vovazlo97/jarvis/actions/workflows/ci.yml/badge.svg)](https://github.com/vovazlo97/jarvis/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/vovazlo97/jarvis)](https://github.com/vovazlo97/jarvis/releases/latest)
 
 > **100% offline · Open source · No data collection**
 
