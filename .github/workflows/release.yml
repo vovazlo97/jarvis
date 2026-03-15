@@ -61,12 +61,14 @@ jobs:
           Copy-Item "lib\windows\amd64\*.dll" "target\release\" -Force
 
           # Resources — copy from repo root resources\ to target\release\resources\
+          # New-Item first to avoid Copy-Item placing the source dir *inside* an existing dest dir
           $resDirs = @("commands", "scripts", "sound", "keywords", "rustpotter", "vosk", "models")
           foreach ($dir in $resDirs) {
             $src = "resources\$dir"
             $dst = "target\release\resources\$dir"
             if (Test-Path $src) {
-              Copy-Item $src $dst -Recurse -Force
+              New-Item -ItemType Directory -Force -Path $dst | Out-Null
+              Copy-Item "$src\*" $dst -Recurse -Force
             }
           }
 
@@ -76,6 +78,29 @@ jobs:
           $version = "${{ github.ref_name }}" -replace '^v', ''
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DMyAppVersion=$version" installer.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Smoke test installer
+        shell: pwsh
+        run: |
+          Start-Process "dist\jarvis-setup.exe" -ArgumentList "/VERYSILENT /NORESTART" -Wait
+          $base = "$env:ProgramFiles\JARVIS"
+          $checks = @(
+            "$base\jarvis-gui.exe",
+            "$base\jarvis-app.exe",
+            "$base\libpv_porcupine.dll",
+            "$base\libpv_recorder.dll",
+            "$base\libvosk.dll",
+            "$base\resources\vosk"
+          )
+          $failed = $false
+          foreach ($path in $checks) {
+            if (-not (Test-Path $path)) {
+              Write-Error "MISSING: $path"
+              $failed = $true
+            }
+          }
+          if ($failed) { exit 1 }
+          Write-Host "Smoke test passed — all required files present"
 
       - name: Extract changelog section for this version
         id: changelog

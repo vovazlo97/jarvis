@@ -4,7 +4,8 @@
 #endif
 #define MyAppPublisher "vovazlo97"
 #define MyAppURL "https://github.com/vovazlo97/jarvis"
-#define MyAppExeName "jarvis-app.exe"
+#define MyAppExeName "jarvis-gui.exe"
+#define MyAppBackendExeName "jarvis-app.exe"
 #define SourceDir "target\release"
 #define IconFile "resources\icons\icon.ico"
 
@@ -41,8 +42,10 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Name: "startupicon"; Description: "Launch JARVIS on Windows startup"; GroupDescription: "Startup:"; Flags: unchecked
 
 [Files]
-; Main executable
+; GUI launcher (Tauri settings window — this is what users open)
 Source: "{#SourceDir}\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
+; Voice engine backend (tray + audio pipeline — launched by GUI)
+Source: "{#SourceDir}\{#MyAppBackendExeName}"; DestDir: "{app}"; Flags: ignoreversion
 
 ; Runtime DLLs
 Source: "{#SourceDir}\libvosk.dll";          DestDir: "{app}"; Flags: ignoreversion
@@ -50,6 +53,7 @@ Source: "{#SourceDir}\libgcc_s_seh-1.dll";   DestDir: "{app}"; Flags: ignorevers
 Source: "{#SourceDir}\libstdc++-6.dll";      DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\libwinpthread-1.dll";  DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\libpv_recorder.dll";   DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\libpv_porcupine.dll";  DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "{#SourceDir}\DirectML.dll";         DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 
 ; Command packs (TOML)
