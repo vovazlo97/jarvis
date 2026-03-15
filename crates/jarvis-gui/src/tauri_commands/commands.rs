@@ -320,7 +320,7 @@ pub fn seed_user_commands() {
     }
 
     if let Err(e) = fs::create_dir_all(&user_dir) {
-        eprintln!("Seed: cannot create user commands dir: {}", e);
+        warn!("Seed: cannot create user commands dir: {}", e);
         return;
     }
 
@@ -335,12 +335,12 @@ pub fn seed_user_commands() {
         let dst_pack = user_dir.join(&pack_name);
         if src_pack.is_dir() && src_pack.join("command.toml").exists() {
             if let Err(e) = copy_dir_recursive(&src_pack, &dst_pack) {
-                eprintln!("Seed: failed to copy pack {:?}: {}", pack_name, e);
+                warn!("Seed: failed to copy pack {:?}: {}", pack_name, e);
             }
         }
     }
 
-    eprintln!("[STARTUP] Seeded user commands directory from bundled defaults");
+    info!("[STARTUP] Seeded user commands directory from bundled defaults");
 }
 
 fn copy_dir_recursive(src: &Path, dst: &Path) -> Result<(), std::io::Error> {

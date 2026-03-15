@@ -18,19 +18,19 @@ pub struct AppState {
 fn main() {
     config::init_dirs().expect("Failed to init dirs");
 
+    // Initialize logging early so all subsequent startup messages go to the log file
+    simple_log::quick!("info");
+
     // Log user data paths so operators can verify persistence at a glance
     {
         let user_cmds = jarvis_core::config::user_commands_dir();
         let user_scripts = jarvis_core::config::user_scripts_dir();
-        eprintln!("[STARTUP] User data — commands: {:?}", user_cmds);
-        eprintln!("[STARTUP] User data — scripts:  {:?}", user_scripts);
+        info!("[STARTUP] User data — commands: {:?}", user_cmds);
+        info!("[STARTUP] User data — scripts:  {:?}", user_scripts);
     }
 
     // Seed user data on first run (copies bundled defaults to app_data_dir)
     tauri_commands::seed_user_commands();
-
-    // basic logging setup (simpler for GUI)
-    simple_log::quick!("info");
 
     // init settings
     let manager = db::init();
@@ -40,12 +40,12 @@ fn main() {
 
     // init voices
     if let Err(e) = voices::init(&manager.lock().voice, &manager.lock().language) {
-        eprintln!("Failed to init voices: {}", e);
+        warn!("Failed to init voices: {}", e);
     }
 
     // init audio backend
     if let Err(e) = jarvis_core::audio::init() {
-        eprintln!("Failed to init audio: {:?}", e);
+        warn!("Failed to init audio: {:?}", e);
     }
 
     // set global DB (for core modules that read settings at init time)

@@ -160,6 +160,25 @@ fn main() -> Result<(), String> {
         warn!("Audio processing init failed: {}", e);
     }
 
+    // --- Startup summary ---
+    {
+        let intent_backend = settings.lock().intent_backend.clone();
+        let mic_idx = recorder::get_selected_microphone_index();
+        let mic_name = recorder::get_audio_device_name(mic_idx);
+        let total_cmds: usize = command_registry::get_snapshot()
+            .iter()
+            .map(|l| l.commands.len())
+            .sum();
+        info!(
+            "=== Jarvis v{} startup complete ===",
+            config::APP_VERSION.unwrap_or("unknown")
+        );
+        info!("  intent backend : {}", intent_backend);
+        info!("  audio device   : {} (idx {})", mic_name, mic_idx);
+        info!("  commands loaded: {}", total_cmds);
+        info!("  scripts found  : {}", script_count);
+    }
+
     // init IPC
     info!("Initializing IPC...");
     ipc::init();
