@@ -117,6 +117,10 @@ fn main() {
             tauri_commands::save_script,
             tauri_commands::delete_script,
             tauri_commands::run_script,
+            // marketplace
+            tauri_commands::fetch_marketplace,
+            tauri_commands::install_plugin,
+            tauri_commands::list_installed_plugins,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
