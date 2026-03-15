@@ -24,7 +24,7 @@
 - **Version:** 0.5.3 (Phase E2 complete → Phase E3 in progress)
 - **Active branch:** feature/phase-e3-plugin-ecosystem
 - **Phase:** E3 Plugin Ecosystem Bootstrap (target v0.8.0)
-- **Last milestone:** TASK-066 done (2026-03-15) — `docs/plugin-compat.md` written. Covers stability tiers (stable/experimental/internal), semver guarantees (patch/minor/major), breaking change definition, deprecation process with example timeline, and current v0.8.0 status table.
+- **Last milestone:** TASK-067 done (2026-03-15) — plugin.json schema validation in CI. `.github/schemas/plugin.schema.json` (JSON Schema draft-07) + `validate-plugins` CI job using `check-jsonschema`. All 3 existing plugin manifests pass. Phase E3 complete.
 
 ## Known Issues & Technical Debt
 
