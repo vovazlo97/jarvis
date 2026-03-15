@@ -66,3 +66,16 @@ lua_only = ["lua"]
 
 [dev-dependencies]
 tokio = { version = "1", features = ["rt", "macros", "sync"] }
+criterion = { version = "0.5", features = ["html_reports"] }
+
+[[bench]]
+name = "command_registry"
+harness = false
+
+[[bench]]
+name = "intent_classify"
+harness = false
+
+[[bench]]
+name = "commands_hash"
+harness = false
