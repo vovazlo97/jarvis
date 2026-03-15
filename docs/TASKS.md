@@ -104,17 +104,17 @@
 
 ---
 
-## 📋 Backlog — Phase E4: Marketplace MVP (v0.9.0)
+## ✅ Phase E4: Marketplace MVP (v0.9.0) — DONE
 
 **Goal:** Minimal plugin registry + discovery mechanism.
 
-- [ ] TASK-070: Design plugin registry schema (JSON format, GitHub-hosted, versioned)
-- [ ] TASK-071: Create `jarvis-marketplace` GitHub repo with registry.json
-- [ ] TASK-072: GUI: Marketplace tab — browse available plugins, 1-click install
-- [ ] TASK-073: Implement plugin install from registry (download + validate + activate)
-- [ ] TASK-074: Plugin submission process (docs + PR template for registry repo)
-- [ ] TASK-075: Plugin trust model — verified / community / experimental levels
-- [ ] TASK-076: i18n infrastructure — Fluent (already in deps) exposed to GUI for community translations
+- [x] TASK-070: Design plugin registry schema — flat array registry.json with schema_version, trust_level, checksum_sha256; design doc at docs/plans/2026-03-15-plugin-registry-schema-design.md (2026-03-15)
+- [x] TASK-071: Create jarvis-marketplace repo structure — docs/marketplace/registry.json + README.md with 3 sample plugins (2026-03-15)
+- [x] TASK-072: GUI: Marketplace tab — Svelte component with plugin cards, trust badges, install/installing/installed states, i18n (2026-03-15)
+- [x] TASK-073: Implement plugin install from registry — fetch_marketplace + install_plugin + list_installed_plugins Tauri commands; download ZIP, verify SHA-256, extract to APP_CONFIG_DIR/plugins/, validate plugin.json (2026-03-15)
+- [x] TASK-074: Plugin submission process docs — docs/marketplace-submission.md (2026-03-15)
+- [x] TASK-075: Plugin trust model — docs/marketplace-trust.md; verified/community/experimental; maintainer-only assignment (2026-03-15)
+- [x] TASK-076: i18n infrastructure — marketplace + nav keys added to en/ru/ua FTL files; Nav.svelte updated to use i18n (2026-03-15)
 
 ---
 
