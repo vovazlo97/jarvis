@@ -24,7 +24,7 @@
 - **Version:** 0.5.3 (Phase E2 complete → Phase E3 in progress)
 - **Active branch:** feature/phase-e3-plugin-ecosystem
 - **Phase:** E3 Plugin Ecosystem Bootstrap (target v0.8.0)
-- **Last milestone:** TASK-063 done (2026-03-15) — `plugins/automation-stub` reference plugin created. Demonstrates HTTP pattern (`jarvis.http.json()`, sandbox=standard) and process spawn pattern (`jarvis.system.exec()`, sandbox=full). No Rust changes — all APIs already existed.
+- **Last milestone:** TASK-064 done (2026-03-15) — `docs/plugin-tutorial.md` written. Covers full lifecycle: scaffold → command → Lua script → test → publish checklist. References all three demo plugins as live examples. Corrects discovery order (plugins load BEFORE command_registry::load, per TASK-061).
 
 ## Known Issues & Technical Debt
 
