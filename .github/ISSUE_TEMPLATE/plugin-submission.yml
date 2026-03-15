@@ -1,0 +1,51 @@
+name: Plugin Submission
+description: Share a plugin you've built for Jarvis.
+labels: [plugin]
+body:
+  - type: input
+    id: plugin_name
+    attributes:
+      label: Plugin name
+      placeholder: "e.g. jarvis-plugin-spotify"
+    validations:
+      required: true
+
+  - type: input
+    id: repo
+    attributes:
+      label: Repository URL
+      placeholder: "https://github.com/..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: what_it_does
+    attributes:
+      label: What does it do?
+      description: Short description of the commands or agents the plugin provides.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: type
+    attributes:
+      label: Plugin type
+      options:
+        - Command pack (TOML)
+        - Lua scripts
+        - Rust crate
+        - Mixed
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: "`plugin.json` is present and valid"
+          required: true
+        - label: "Plugin does not make network calls without declaring `permissions.network: true`"
+          required: true
+        - label: "Tested on at least one real Jarvis installation"
+          required: true
