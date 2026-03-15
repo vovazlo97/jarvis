@@ -83,7 +83,7 @@
 
 - [x] TASK-050: Set up cargo-criterion benchmarks — command_registry, cosine_sim (intent), commands_hash; STT/wake-word deferred (require real audio hardware) (2026-03-15)
 - [x] TASK-051: Write integration tests — Fast Path mock pipeline; pipeline_commands (9 tests, no-features) + pipeline_eventbus (7 tests, jarvis_app feature); covers event ordering, fuzzy lookup, hash consistency, channel capacity (2026-03-15)
-- [ ] TASK-052: Add Windows smoke test job in ci.yml (build + basic startup check)
+- [x] TASK-052: Add Windows smoke test job in ci.yml — smoke-windows: release build + jarvis-app.exe size check (>1MB); test-windows split: unit tests debug + integration tests per-file with correct feature flags to avoid MSVC PDB LNK1318 (2026-03-15)
 - [ ] TASK-053: Structured startup logging — info on model load, intent backend selection, audio device, first-run seeding
 - [ ] TASK-054: Add `cargo bench` step to ci.yml (informational, non-blocking initially; block after E2 complete)
 

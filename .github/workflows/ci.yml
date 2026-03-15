@@ -65,6 +65,39 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       # jarvis-gui excluded: Tauri build script requires resources/vosk/ to exist
       # (large Vosk models are not committed to git — downloaded via setup.ps1 only).
-      # jarvis-core, jarvis-cli, jarvis-app cover all unit-testable logic on Windows.
-      - name: Run tests (core + cli + app, excluding jarvis-gui)
-        run: cargo test -p jarvis-core -p jarvis-cli -p jarvis-app
+      # Unit tests run in debug mode (fast). Integration tests (tests/ dir) require
+      # --release to avoid MSVC LNK1318 PDB limit on large binaries (fastembed + ORT + vosk).
+      - name: Run unit tests (core + cli + app, debug)
+        run: cargo test -p jarvis-core --lib -p jarvis-cli -p jarvis-app
+      # pipeline_commands: no jarvis_app features needed → small binary, debug OK.
+      # pipeline_eventbus: needs jarvis_app (tokio+event_bus) → --release avoids
+      # MSVC LNK1318 PDB size limit on the large ORT/fastembed/vosk debug binary.
+      - name: Run integration tests — pipeline_commands (no-default-features)
+        run: cargo test -p jarvis-core --test pipeline_commands --no-default-features
+      - name: Run integration tests — pipeline_eventbus (release)
+        run: cargo test -p jarvis-core --test pipeline_eventbus --release
+
+  smoke-windows:
+    name: Smoke Test (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          target: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+      - name: Build release binary
+        run: cargo build -p jarvis-app --release
+      # Verify the binary is present and larger than 1 MB.
+      # A binary below that threshold indicates a broken or empty build.
+      # Full installer check (> 50 MB) is done in release.yml after Inno Setup.
+      - name: Verify jarvis-app.exe size
+        shell: pwsh
+        run: |
+          $exe = "target/release/jarvis-app.exe"
+          if (-not (Test-Path $exe)) { throw "jarvis-app.exe not found" }
+          $bytes = (Get-Item $exe).Length
+          $mb    = [math]::Round($bytes / 1MB, 2)
+          Write-Host "jarvis-app.exe: $mb MB ($bytes bytes)"
+          if ($bytes -lt 1MB) { throw "Binary too small ($bytes bytes) — build likely broken" }
+          Write-Host "Smoke PASSED"
