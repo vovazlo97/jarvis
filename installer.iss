@@ -1,5 +1,7 @@
 #define MyAppName "JARVIS"
-#define MyAppVersion "0.5.0"
+#ifndef MyAppVersion
+  #define MyAppVersion "0.5.0"
+#endif
 #define MyAppPublisher "vovazlo97"
 #define MyAppURL "https://github.com/vovazlo97/jarvis"
 #define MyAppExeName "jarvis-app.exe"
@@ -19,7 +21,7 @@ DefaultGroupName={#MyAppName}
 AllowNoIcons=yes
 LicenseFile=LICENSE.txt
 OutputDir=dist
-OutputBaseFilename=JARVIS-Setup-{#MyAppVersion}
+OutputBaseFilename=jarvis-setup
 SetupIconFile={#IconFile}
 Compression=lzma2/ultra64
 SolidCompression=yes
@@ -48,7 +50,7 @@ Source: "{#SourceDir}\libgcc_s_seh-1.dll";   DestDir: "{app}"; Flags: ignorevers
 Source: "{#SourceDir}\libstdc++-6.dll";      DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\libwinpthread-1.dll";  DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\libpv_recorder.dll";   DestDir: "{app}"; Flags: ignoreversion
-Source: "{#SourceDir}\DirectML.dll";         DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\DirectML.dll";         DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 
 ; Command packs (TOML)
 Source: "{#SourceDir}\resources\commands\*"; DestDir: "{app}\resources\commands"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -63,7 +65,10 @@ Source: "{#SourceDir}\resources\rustpotter\*"; DestDir: "{app}\resources\rustpot
 ; Fastembed ML models (intent classification)
 Source: "{#SourceDir}\resources\models\*"; DestDir: "{app}\resources\models"; Flags: ignoreversion recursesubdirs createallsubdirs
 
-; Setup script for downloading Vosk speech models
+; Vosk STT model (bundled — Russian small, zero-setup)
+Source: "{#SourceDir}\resources\vosk\*"; DestDir: "{app}\resources\vosk"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+; Setup script for downloading additional Vosk models (English, Ukrainian)
 Source: "setup.ps1"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]

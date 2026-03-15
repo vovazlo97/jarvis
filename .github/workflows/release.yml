@@ -51,38 +51,31 @@ jobs:
       - name: Build release binaries
         run: cargo build --release
 
-      - name: Package artifact
+      - name: Install Inno Setup
+        run: choco install innosetup --yes --no-progress
+
+      - name: Prepare installer resources
         shell: pwsh
         run: |
-          $version = "${{ github.ref_name }}"
-          $artifactName = "jarvis-windows-x64"
-          $artifactDir = "dist-release\$artifactName"
+          # DLLs — copy from lib/windows/amd64 to target\release\ for Inno Setup [Files]
+          Copy-Item "lib\windows\amd64\*.dll" "target\release\" -Force
 
-          New-Item -ItemType Directory -Force -Path $artifactDir | Out-Null
-
-          # Binaries
-          Copy-Item "target\release\jarvis-app.exe" "$artifactDir\"
-
-          # Native DLLs (Windows-specific runtime libs)
-          Copy-Item "lib\windows\amd64\*.dll" "$artifactDir\" -ErrorAction SilentlyContinue
-          # Also copy root-level libvosk.dll if present
-          if (Test-Path "libvosk.dll") {
-            Copy-Item "libvosk.dll" "$artifactDir\"
-          }
-
-          # Resources (vosk model downloaded in CI, bundled for zero-setup user experience)
-          $resourceDirs = @("commands", "scripts", "sound", "keywords", "vosk")
-          foreach ($dir in $resourceDirs) {
+          # Resources — copy from repo root resources\ to target\release\resources\
+          $resDirs = @("commands", "scripts", "sound", "keywords", "rustpotter", "vosk", "models")
+          foreach ($dir in $resDirs) {
             $src = "resources\$dir"
+            $dst = "target\release\resources\$dir"
             if (Test-Path $src) {
-              Copy-Item $src "$artifactDir\resources\" -Recurse -Force
+              Copy-Item $src $dst -Recurse -Force
             }
           }
 
-          # Compress
-          Compress-Archive -Path "$artifactDir\*" -DestinationPath "dist-release\$artifactName.zip" -Force
-          Write-Output "ARTIFACT_PATH=dist-release\$artifactName.zip" >> $env:GITHUB_ENV
-          Write-Output "ARTIFACT_NAME=$artifactName.zip" >> $env:GITHUB_ENV
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $version = "${{ github.ref_name }}" -replace '^v', ''
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DMyAppVersion=$version" installer.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Extract changelog section for this version
         id: changelog
@@ -110,6 +103,6 @@ jobs:
           body_path: ${{ env.RELEASE_NOTES_FILE }}
           draft: false
           prerelease: ${{ contains(github.ref_name, '-') }}
-          files: ${{ env.ARTIFACT_PATH }}
+          files: dist/jarvis-setup.exe
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
