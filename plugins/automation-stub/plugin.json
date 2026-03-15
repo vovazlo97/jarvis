@@ -1,0 +1,17 @@
+{
+  "id": "automation-stub",
+  "version": "1.0.0",
+  "name": "Automation Stub",
+  "description": "Reference plugin demonstrating HTTP requests and process spawn patterns",
+  "author": "jarvis-community",
+  "commands": ["automation-http", "automation-process"],
+  "agents": [],
+  "capabilities": ["demo", "http", "process"],
+  "permissions": {
+    "filesystem": false,
+    "network": true,
+    "processes": true
+  },
+  "endpoint": null,
+  "signature": null
+}

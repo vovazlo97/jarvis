@@ -24,7 +24,7 @@
 - **Version:** 0.5.3 (Phase E2 complete → Phase E3 in progress)
 - **Active branch:** feature/phase-e3-plugin-ecosystem
 - **Phase:** E3 Plugin Ecosystem Bootstrap (target v0.8.0)
-- **Last milestone:** TASK-062 done (2026-03-15) — `jarvis.sysinfo` Lua API added to jarvis-core (`cpu_usage()`, `memory()`). `sysinfo` crate wired into `lua` feature. `plugins/system-info` demo plugin created — reports CPU load + RAM via notify on voice command.
+- **Last milestone:** TASK-063 done (2026-03-15) — `plugins/automation-stub` reference plugin created. Demonstrates HTTP pattern (`jarvis.http.json()`, sandbox=standard) and process spawn pattern (`jarvis.system.exec()`, sandbox=full). No Rust changes — all APIs already existed.
 
 ## Known Issues & Technical Debt
 
