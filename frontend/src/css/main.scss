@@ -239,9 +239,18 @@ body {
             border-color: rgba(255, 255, 255, 0.12);
         }
 
+        // Normal: hide abbreviation, show full text
+        .btn-abbr { display: none; }
+
         @media (max-width: 680px) {
-            .btn-text { display: none; }
             padding: 0.55rem 0.5rem;
+            .btn-text { display: none; }
+            .btn-abbr {
+                display: inline;
+                font-size: 0.7rem;
+                letter-spacing: 0.5px;
+                opacity: 0.9;
+            }
         }
     }
 

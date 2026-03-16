@@ -68,19 +68,23 @@
     
     <div class="header-right">
         <button class="header-btn" on:click={() => $goto('/commands')}>
+            <span class="btn-abbr">CMD</span>
             <span class="btn-text">{t('header-commands')}</span>
             <span class="btn-badge purple">{commandsCount}+</span>
         </button>
 
         <button class="header-btn" on:click={() => $goto('/scripts')}>
+            <span class="btn-abbr">SCR</span>
             <span class="btn-text">{t('nav-scripts')}</span>
         </button>
 
         <button class="header-btn" on:click={() => $goto('/marketplace')}>
+            <span class="btn-abbr">MKT</span>
             <span class="btn-text">{t('nav-marketplace')}</span>
         </button>
 
         <button class="header-btn" on:click={() => $goto('/settings')}>
+            <span class="btn-abbr">SET</span>
             <span class="btn-text">{t('header-settings')}</span>
         </button>
 
