@@ -1,6 +1,6 @@
 # Jarvis Architecture
 
-> Version: 0.2.0 (Phase A) · Stack: Rust 1.75+ / Tauri / Vosk / Vite + Svelte + TypeScript
+> Version: 0.6.0 (Phase F1) · Stack: Rust 1.75+ / Tauri / Vosk / Vite + Svelte + TypeScript
 
 ## Overview
 
@@ -47,16 +47,31 @@ The Fast Path is the latency-critical voice pipeline. It runs on a dedicated thr
 ### Pipeline stages (`crates/jarvis-app/src/fast_path.rs` + `app.rs`)
 
 ```
-Microphone → [1] Wake Word → [2] STT → [3] Intent → [4] Executor → [5] Audio Feedback
+Microphone → [1] Wake Word → [2] STT → [3] Intent+GLiNER → [4] Dispatcher → [5] Executor → [6] Audio Feedback
 ```
 
 | # | Stage | Module | Output |
 |---|---|---|---|
 | 1 | Wake word detection | `listener::vosk` | Wakes up VAD loop |
 | 2 | Speech-to-Text | `stt::vosk` | Raw transcript string |
-| 3 | Intent classification | `intent::EmbeddingClassifier` | Command ID + utterance |
-| 4 | Command execution | `commands` / `scripts` | Process spawn / Lua script |
-| 5 | Audio feedback | `audio::kira` | ok.wav / notfound.wav |
+| 3 | Intent classification | `intent::EmbeddingClassifier` | `Option<(CommandId, confidence: f64)>` |
+| 3a | Slot extraction | `slots::gliner` | `HashMap<SlotName, SlotValue>` (optional) |
+| 3b | Fuzzy fallback | `commands::fetch_command` | Used if confidence < 0.80 |
+| 4 | Dispatcher | `dispatcher::route` | `DispatchRoute` (namespace + priority) |
+| 5 | Command execution | `commands` / `scripts` / `lua` | Process spawn / Lua script |
+| 6 | Audio feedback | `audio::kira` | ok.wav / notfound.wav |
+
+### Confidence routing
+
+```
+intent::classify(text) → Some((id, confidence))
+  ├─ confidence ≥ 0.80 → Dispatcher (high confidence, direct)
+  ├─ 0.70 ≤ confidence < 0.80 → Dispatcher (low confidence, warn log)
+  └─ confidence < 0.70 → fuzzy fallback → if also fails: CommandAmbiguous (→ Slow Path LLM)
+
+intent::classify(text) → None (backend disabled)
+  └─ commands::fetch_command (regex → exact → fuzzy > 75%)
+```
 
 **VAD (Voice Activity Detection)** is built into the pipeline. `AudioRingBuffer` keeps 5 seconds of pre-roll audio so that speech starting before wake-word silence is not lost.
 
@@ -67,6 +82,55 @@ Each stage publishes to the Event Bus for observability and Slow Path integratio
 ```
 WakeWordDetected → Listening → SpeechRecognized → CommandRecognized → CommandExecuted → StateChanged
 ```
+
+---
+
+## Command Dispatcher (`jarvis_core::dispatcher`)
+
+The Dispatcher routes a matched command based on its **namespace** (ADR-015) and resolves **priority** ties.
+
+### Namespace encoding
+
+Namespace is encoded as the dot-prefix of the command ID:
+
+| ID | Namespace | Meaning |
+|---|---|---|
+| `system.open_browser` | `system` | Built-in system command |
+| `plugin.hello-world.greet` | `plugin` | Plugin-provided command |
+| `open_browser` | `default` | Legacy / user command (backward compat) |
+
+`dispatcher::namespace_of(id: &str)` extracts the prefix before the first `.`. IDs without a dot return `"default"`.
+
+### Priority field
+
+`JCommand.priority: u32` (default = 0). Used as a tie-breaker when two commands have equal fuzzy score. Higher = more preferred. Recommended values:
+
+| Priority | Context |
+|---|---|
+| `100` | System commands |
+| `10–50` | Plugin commands |
+| `0` | Default (legacy commands) |
+
+---
+
+## LLM Agent Fallback (Slow Path)
+
+When neither intent nor fuzzy matching succeeds (or confidence < 0.70), Jarvis falls back to an LLM agent — but **only in Slow Path** (ADR-016).
+
+```
+Fast Path:
+  confidence < 0.70 AND fuzzy failed
+  → publish(JarvisEvent::CommandAmbiguous { text, confidence })
+  → return false (→ Idle immediately, <250ms preserved)
+
+Slow Path (tokio::spawn in app.rs):
+  recv CommandAmbiguous
+  → llm::ollama::chat(text)   [async HTTP, no latency constraint]
+  → ipc::send(IpcEvent::LlmResponse { text: response })
+  → GUI: toast / chat bubble
+```
+
+**Hard constraint:** Fast Path never awaits LLM. The `CommandAmbiguous` event is the only bridge.
 
 ---
 
@@ -101,6 +165,7 @@ tokio::spawn(async move {
 | `SpeechRecognized { text }` | STT produced a transcript |
 | `CommandRecognized { id, utterance }` | Intent matched a command |
 | `CommandExecuted { id, success }` | Command finished |
+| `CommandAmbiguous { text, confidence }` | Confidence low + fuzzy failed → LLM fallback trigger |
 | `StateChanged { state }` | Assistant state changed |
 | `Error { message }` | Any pipeline stage error |
 
@@ -305,5 +370,7 @@ Benchmarks are **mandatory** before merging any Fast Path changes. Use `cargo-cr
 | ADR-008 | Intent classifier falls back to `all-MiniLM-L6-v2` if primary unavailable |
 | ADR-009 | `slots_backend` normalized case-insensitively in `intent::init()` |
 | ADR-010 | User data in `APP_CONFIG_DIR`, never in `resources/` or `target/` |
+| ADR-015 | Namespace encoded in command ID via dot-prefix — backward compat, no schema migration |
+| ADR-016 | LLM fallback via Slow Path Event Bus — `CommandAmbiguous` bridges Fast Path to async LLM |
 
 Full rationale for each ADR: see `docs/MEMORY.md`.

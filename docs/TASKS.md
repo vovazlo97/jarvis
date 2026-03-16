@@ -140,3 +140,64 @@
 - [ ] TASK-083: Public roadmap — GitHub Projects board or pinned issue
 - [ ] TASK-084: Launch plan — ProductHunt, Hacker News, Reddit r/rust + r/selfhosted
 - [ ] TASK-085: v1.0.0 release with full announcement post
+
+---
+
+## ✅ Phase F1: Lua/Commands Production Quality — DONE (2026-03-16)
+
+**Goal:** Production-grade Lua runtime, command validation, and test coverage.
+
+- [x] TASK-F1-01: Fix 11 Lua/command bugs (sandbox hardening, timeout clamping, pattern validation)
+- [x] TASK-F1-02: Write 15 integration tests for Lua engine, slots, and command execution
+- [x] TASK-F1-03: Cargo clippy clean — all F1 code passes `-D warnings`
+
+---
+
+## 🎯 Current Sprint — Phase F1.5: Command Dispatcher
+
+**Goal:** Add namespace routing (from command ID prefix) and priority tie-breaking to the dispatch pipeline.
+
+- [ ] TASK-F15-01: Add `priority: u8` field to `JCommand` struct (range 0–255, backward compat via `#[serde(default)]`)
+- [ ] TASK-F15-02: Create `crates/jarvis-core/src/dispatcher.rs` (~60 lines): `namespace_of()`, `DispatchRoute`, routing logic
+- [ ] TASK-F15-03: Export `pub mod dispatcher` from `jarvis-core/src/lib.rs`
+- [ ] TASK-F15-04: Update `commands::fetch_command()` — use priority as tie-breaker when fuzzy scores equal
+- [ ] TASK-F15-05: Update `fast_path.rs::execute_command()` — call `dispatcher::route()` after command match
+- [ ] TASK-F15-06: Update `docs/architecture.md` — Dispatcher section + updated pipeline diagram
+- [ ] TASK-F15-07: Update `docs/plugin-authoring.md` — document namespace system and priority field
+- [ ] TASK-F15-08: Write unit tests for `dispatcher::namespace_of()` and priority tie-breaking
+- [ ] TASK-F15-09: `/jarvis-fast-path-guardian` → verify latency invariants preserved
+- [ ] TASK-F15-10: `/jarvis-commit-bot` → commit with feat(dispatcher): scope
+
+---
+
+## 📋 Backlog — Phase F2: Intent Pipeline Wiring
+
+**Goal:** Connect confidence scores to dispatcher routing; verify GLiNER slots work end-to-end.
+
+- [ ] TASK-F2-01: Add `DISPATCHER_CONFIDENCE_THRESHOLD: f64 = 0.70` to `config.rs`
+- [ ] TASK-F2-02: Pass confidence from `intent::classify()` into `dispatcher::route()` in fast_path.rs
+- [ ] TASK-F2-03: Low-confidence path (0.70 ≤ conf < 0.80): warn log + fuzzy fallback (prep for F3)
+- [ ] TASK-F2-04: Verify GLiNER toggle in Settings → db_write → reload → slots::extract() round-trip
+- [ ] TASK-F2-05: Integration test: phrase with slot → confirm `jarvis.context.slots.*` populated in Lua
+- [ ] TASK-F2-06: Update `docs/architecture.md` — confidence routing section
+- [ ] TASK-F2-07: `/jarvis-fast-path-guardian` + `/verification-before-completion` → `/jarvis-commit-bot`
+
+---
+
+## 📋 Backlog — Phase F3: LLM Agent Fallback (Slow Path)
+
+**Goal:** When intent confidence < 0.70 AND fuzzy fails → async Ollama fallback via Event Bus.
+
+**Invariant:** LLM calls ONLY in Slow Path. Fast Path publishes event and returns immediately.
+
+- [ ] TASK-F3-01: Add `CommandAmbiguous { text: String, confidence: f64 }` to `JarvisEvent` enum
+- [ ] TASK-F3-02: Add `LlmResponse { text: String }` to `IpcEvent` enum
+- [ ] TASK-F3-03: Create `crates/jarvis-core/src/llm/mod.rs` + `ollama.rs` — async Ollama HTTP client (localhost:11434)
+- [ ] TASK-F3-04: Export `pub mod llm` from `jarvis-core/src/lib.rs`
+- [ ] TASK-F3-05: In `fast_path.rs`: publish `CommandAmbiguous` when conf < threshold AND fuzzy fails → return false
+- [ ] TASK-F3-06: In `app.rs`: spawn Slow Path LLM subscriber task (tokio::spawn)
+- [ ] TASK-F3-07: Subscriber: recv `CommandAmbiguous` → `llm::ollama::chat()` → `ipc::send(LlmResponse)`
+- [ ] TASK-F3-08: Add LLM toggle + Ollama model name setting in Settings UI (frontend + db)
+- [ ] TASK-F3-09: Frontend `Events.svelte`: handle `LlmResponse` → toast notification or chat bubble
+- [ ] TASK-F3-10: ADR-016 in `docs/MEMORY.md` — LLM Slow Path architecture decision
+- [ ] TASK-F3-11: `/verification-before-completion` (Ollama running) → `/jarvis-commit-bot`
