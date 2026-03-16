@@ -1,4 +1,5 @@
 use mlua::{Lua, StdLib, Value};
+use std::cell::Cell;
 use std::fs;
 use std::path::PathBuf;
 use std::time::Duration;
@@ -7,6 +8,17 @@ use super::api;
 use super::error::LuaError;
 use super::sandbox::SandboxLevel;
 use super::{CommandContext, CommandResult};
+
+// Thread-local flag set by the timeout hook — avoids fragile string matching.
+thread_local! {
+    static SCRIPT_TIMED_OUT: Cell<bool> = const { Cell::new(false) };
+}
+
+// Thread-local script deadline — used by HTTP API to respect Lua script timeout.
+// Set to `Instant::now() + timeout` at script start, cleared after execution.
+thread_local! {
+    pub(crate) static SCRIPT_DEADLINE: Cell<Option<std::time::Instant>> = const { Cell::new(None) };
+}
 
 pub struct LuaEngine {
     lua: Lua,
@@ -116,6 +128,10 @@ impl LuaEngine {
             .to_string_lossy()
             .to_string();
 
+        // Reset timeout flag and set deadline for HTTP API to respect
+        SCRIPT_TIMED_OUT.with(|f| f.set(false));
+        SCRIPT_DEADLINE.with(|f| f.set(Some(std::time::Instant::now() + timeout)));
+
         // set up timeout hook
         let start = std::time::Instant::now();
         self.lua
@@ -126,6 +142,7 @@ impl LuaEngine {
                 },
                 move |_lua, _debug| {
                     if start.elapsed() > timeout {
+                        SCRIPT_TIMED_OUT.with(|f| f.set(true));
                         Err(mlua::Error::runtime("Script timeout"))
                     } else {
                         Ok(mlua::VmState::Continue)
@@ -141,19 +158,22 @@ impl LuaEngine {
             .set_name(&script_name)
             .eval::<Value>();
 
-        // remove hook
+        // remove hook and clear deadline
         self.lua.remove_hook();
+        SCRIPT_DEADLINE.with(|f| f.set(None));
+
+        // Check flag first — reliable timeout detection without string matching
+        let timed_out = SCRIPT_TIMED_OUT.with(|f| {
+            let v = f.get();
+            f.set(false);
+            v
+        });
 
         // result
         match result {
             Ok(value) => Ok(self.parse_result(value)),
-            Err(e) => {
-                if e.to_string().contains("timeout") {
-                    Err(LuaError::Timeout)
-                } else {
-                    Err(LuaError::RuntimeError(e.to_string()))
-                }
-            }
+            Err(_) if timed_out => Err(LuaError::Timeout),
+            Err(e) => Err(LuaError::RuntimeError(extract_lua_error_message(e))),
         }
     }
 
@@ -170,5 +190,16 @@ impl LuaEngine {
             // return nil or no return = chain
             _ => CommandResult::default(),
         }
+    }
+}
+
+/// Extract the most informative message from a mlua error, preserving Lua line numbers.
+/// mlua embeds location info in RuntimeError messages (e.g. "[string "script.lua"]:5: ...").
+/// For CallbackError, we recurse to find the root cause.
+fn extract_lua_error_message(e: mlua::Error) -> String {
+    match e {
+        mlua::Error::RuntimeError(msg) => msg,
+        mlua::Error::CallbackError { cause, .. } => extract_lua_error_message((*cause).clone()),
+        other => format!("{other}"),
     }
 }

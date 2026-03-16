@@ -23,12 +23,30 @@ use crate::{config, i18n, APP_DIR};
 #[cfg(feature = "lua")]
 use crate::lua::{self, CommandContext, SandboxLevel};
 
+/// Known command types — validated at load time (H1).
+const KNOWN_CMD_TYPES: &[&str] = &[
+    "voice",
+    "lua",
+    "exe",
+    "ahk",
+    "url",
+    "cli",
+    "terminate",
+    "stop_chaining",
+    "script_ref",
+];
+
 /// Core merge logic — reads command packs from two directories.
 /// User packs override bundled packs with the same folder name.
 /// Missing directories are silently skipped (no panic).
-pub fn parse_commands_from_dirs(bundled_dir: &Path, user_dir: &Path) -> Vec<JCommandsList> {
+/// Returns (packs, load_errors) — callers should surface errors to the user.
+pub fn parse_commands_from_dirs(
+    bundled_dir: &Path,
+    user_dir: &Path,
+) -> (Vec<JCommandsList>, Vec<String>) {
     let mut packs: std::collections::HashMap<String, JCommandsList> =
         std::collections::HashMap::new();
+    let mut load_errors: Vec<String> = Vec::new();
 
     // Load bundled packs first (lower priority)
     if let Ok(entries) = fs::read_dir(bundled_dir) {
@@ -43,7 +61,9 @@ pub fn parse_commands_from_dirs(bundled_dir: &Path, user_dir: &Path) -> Vec<JCom
                 .unwrap_or_default()
                 .to_string_lossy()
                 .to_string();
-            if let Some(list) = load_pack(&path, &toml_file) {
+            let (list_opt, errs) = load_pack(&path, &toml_file);
+            load_errors.extend(errs);
+            if let Some(list) = list_opt {
                 packs.insert(pack_name, list);
             }
         }
@@ -63,47 +83,152 @@ pub fn parse_commands_from_dirs(bundled_dir: &Path, user_dir: &Path) -> Vec<JCom
                     .unwrap_or_default()
                     .to_string_lossy()
                     .to_string();
-                if let Some(list) = load_pack(&path, &toml_file) {
+                let (list_opt, errs) = load_pack(&path, &toml_file);
+                load_errors.extend(errs);
+                if let Some(list) = list_opt {
                     packs.insert(pack_name, list);
                 }
             }
         }
     }
 
-    packs.into_values().collect()
+    let packs: Vec<JCommandsList> = packs.into_values().collect();
+
+    // C5: Check command ID uniqueness across all packs — last-one-wins was silent before.
+    let mut seen_ids: HashMap<String, ()> = HashMap::new();
+    let packs = packs
+        .into_iter()
+        .map(|mut pack| {
+            pack.commands.retain(|cmd| {
+                if seen_ids.contains_key(&cmd.id) {
+                    let msg = format!(
+                        "Duplicate command ID '{}' — skipping second occurrence (fix your command.toml)",
+                        cmd.id
+                    );
+                    warn!("{}", msg);
+                    load_errors.push(msg);
+                    false
+                } else {
+                    seen_ids.insert(cmd.id.clone(), ());
+                    true
+                }
+            });
+            pack
+        })
+        .collect();
+
+    (packs, load_errors)
 }
 
-fn load_pack(pack_path: &Path, toml_file: &Path) -> Option<JCommandsList> {
+/// Load and validate a single command pack.
+/// Returns (Option<pack>, Vec<error_messages>).
+fn load_pack(pack_path: &Path, toml_file: &Path) -> (Option<JCommandsList>, Vec<String>) {
+    let mut errors: Vec<String> = Vec::new();
+
     let content = match fs::read_to_string(toml_file) {
         Ok(c) => c,
         Err(e) => {
-            warn!("Failed to read {}: {}", toml_file.display(), e);
-            return None;
+            let msg = format!("Failed to read {}: {}", toml_file.display(), e);
+            error!("{}", msg);
+            errors.push(msg);
+            return (None, errors);
         }
     };
-    match toml::from_str::<JCommandsList>(&content) {
-        Ok(file) => Some(JCommandsList {
+
+    let mut file: JCommandsList = match toml::from_str::<JCommandsList>(&content) {
+        Ok(f) => f,
+        Err(e) => {
+            let msg = format!(
+                "Failed to parse {}: {} — fix your command.toml syntax",
+                toml_file.display(),
+                e
+            );
+            error!("{}", msg);
+            errors.push(msg);
+            return (None, errors);
+        }
+    };
+
+    // H1: Validate command `type` field at load time — reject unknown types.
+    file.commands.retain(|cmd| {
+        if KNOWN_CMD_TYPES.contains(&cmd.cmd_type.as_str()) {
+            true
+        } else {
+            let msg = format!(
+                "Unknown command type '{}' for id '{}' in {} — valid types: {}",
+                cmd.cmd_type,
+                cmd.id,
+                toml_file.display(),
+                KNOWN_CMD_TYPES.join(", ")
+            );
+            error!("{}", msg);
+            errors.push(msg);
+            false
+        }
+    });
+
+    // M2: Validate sandbox level at load time — warn + use default if unknown.
+    #[cfg(feature = "lua")]
+    {
+        use crate::lua::SandboxLevel;
+        for cmd in &mut file.commands {
+            if cmd.cmd_type == "lua"
+                && !cmd.sandbox.is_empty()
+                && cmd.sandbox.parse::<SandboxLevel>().is_err()
+            {
+                let msg = format!(
+                    "Unknown sandbox level '{}' for command '{}' in {} — \
+                     defaulting to 'standard'. Valid values: minimal, standard, full",
+                    cmd.sandbox,
+                    cmd.id,
+                    toml_file.display()
+                );
+                warn!("{}", msg);
+                errors.push(msg);
+                // Reset to empty string so parse::<SandboxLevel>() uses Default (standard)
+                cmd.sandbox = String::new();
+            }
+        }
+    }
+
+    // H5: Pre-validate regex patterns at load time — surface compile errors immediately.
+    #[cfg(feature = "regex")]
+    {
+        use regex::Regex;
+        for cmd in &file.commands {
+            for pattern in &cmd.patterns {
+                if let Err(e) = Regex::new(pattern) {
+                    let msg = format!(
+                        "Invalid regex pattern '{}' for command '{}' in {}: {} — pattern will be skipped at runtime",
+                        pattern, cmd.id, toml_file.display(), e
+                    );
+                    warn!("{}", msg);
+                    errors.push(msg);
+                }
+            }
+        }
+    }
+
+    (
+        Some(JCommandsList {
             path: pack_path.to_path_buf(),
             commands: file.commands,
         }),
-        Err(e) => {
-            warn!("Failed to parse {}: {}", toml_file.display(), e);
-            None
-        }
-    }
+        errors,
+    )
 }
 
-pub fn parse_commands() -> Result<Vec<JCommandsList>, String> {
+pub fn parse_commands() -> Result<(Vec<JCommandsList>, Vec<String>), String> {
     let bundled_dir = APP_DIR.join(config::COMMANDS_PATH);
     let user_dir = config::user_commands_dir();
 
-    let commands = parse_commands_from_dirs(&bundled_dir, &user_dir);
+    let (commands, errors) = parse_commands_from_dirs(&bundled_dir, &user_dir);
 
     if commands.is_empty() {
         Err("No commands found".into())
     } else {
         info!("Loaded {} command pack(s)", commands.len());
-        Ok(commands)
+        Ok((commands, errors))
     }
 }
 
@@ -428,8 +553,24 @@ fn execute_lua_command(
         slots: slots.cloned(),
     };
 
-    // get timeout
-    let timeout = Duration::from_millis(cmd_config.timeout);
+    // H2: Clamp timeout — 0 means "unset" (use default), very small values are likely typos.
+    const DEFAULT_TIMEOUT_MS: u64 = 10_000;
+    const MIN_TIMEOUT_MS: u64 = 100;
+    let timeout = if cmd_config.timeout == 0 {
+        warn!(
+            "Command '{}' has no timeout set (timeout=0) — defaulting to {}ms",
+            cmd_config.id, DEFAULT_TIMEOUT_MS
+        );
+        Duration::from_millis(DEFAULT_TIMEOUT_MS)
+    } else if cmd_config.timeout < MIN_TIMEOUT_MS {
+        warn!(
+            "Command '{}' timeout={}ms is below minimum {}ms — clamping",
+            cmd_config.id, cmd_config.timeout, MIN_TIMEOUT_MS
+        );
+        Duration::from_millis(MIN_TIMEOUT_MS)
+    } else {
+        Duration::from_millis(cmd_config.timeout)
+    };
 
     info!(
         "Executing Lua command: {} (sandbox: {:?}, timeout: {:?})",
@@ -613,7 +754,7 @@ mod tests {
         fs::create_dir_all(&u_games).unwrap();
         write_command_toml(&u_games, "cyberpunk");
 
-        let result = parse_commands_from_dirs(&bundled, &user);
+        let (result, _errors) = parse_commands_from_dirs(&bundled, &user);
         let ids: Vec<_> = result
             .iter()
             .flat_map(|l| l.commands.iter().map(|c| c.id.as_str()))
@@ -644,7 +785,7 @@ mod tests {
         fs::create_dir_all(&b_default).unwrap();
         write_command_toml(&b_default, "default-cmd");
 
-        let result = parse_commands_from_dirs(&bundled, &user);
+        let (result, _errors) = parse_commands_from_dirs(&bundled, &user);
         let ids: Vec<_> = result
             .iter()
             .flat_map(|l| l.commands.iter().map(|c| c.id.as_str()))
@@ -668,7 +809,82 @@ mod tests {
         fs::create_dir_all(&b_pack).unwrap();
         write_command_toml(&b_pack, "cmd");
 
-        let result = parse_commands_from_dirs(&bundled, &user);
+        let (result, _errors) = parse_commands_from_dirs(&bundled, &user);
         assert_eq!(result.len(), 1);
+    }
+
+    /// TOML parse error must be collected and returned, not silently dropped.
+    #[test]
+    fn toml_parse_error_is_surfaced() {
+        let tmp = tempfile::tempdir().unwrap();
+        let bundled = tmp.path().join("bundled");
+        let user = tmp.path().join("user");
+        let pack = bundled.join("bad");
+        fs::create_dir_all(&pack).unwrap();
+        fs::write(pack.join("command.toml"), "this is not valid toml ][").unwrap();
+
+        let (_packs, errors) = parse_commands_from_dirs(&bundled, &user);
+        assert!(!errors.is_empty(), "parse error must be surfaced");
+        assert!(errors[0].contains("bad"), "error should mention file path");
+    }
+
+    /// Unknown command type must be rejected at load time, not at runtime.
+    #[test]
+    fn unknown_type_rejected_at_load() {
+        let tmp = tempfile::tempdir().unwrap();
+        let bundled = tmp.path().join("bundled");
+        let user = tmp.path().join("user");
+        let pack = bundled.join("unknown-type-pack");
+        fs::create_dir_all(&pack).unwrap();
+        fs::write(
+            pack.join("command.toml"),
+            "[[commands]]\nid = \"x\"\ntype = \"badtype\"\n",
+        )
+        .unwrap();
+
+        let (packs, errors) = parse_commands_from_dirs(&bundled, &user);
+        assert!(!errors.is_empty(), "unknown type error must be surfaced");
+        // The pack itself is returned (just the bad command is dropped)
+        let all_ids: Vec<_> = packs
+            .iter()
+            .flat_map(|p| p.commands.iter().map(|c| c.id.as_str()))
+            .collect();
+        assert!(
+            !all_ids.contains(&"x"),
+            "command with unknown type must be dropped"
+        );
+    }
+
+    /// Duplicate command IDs across packs must be warned and second occurrence skipped.
+    #[test]
+    fn duplicate_command_id_is_skipped() {
+        let tmp = tempfile::tempdir().unwrap();
+        let bundled = tmp.path().join("bundled");
+        let user = tmp.path().join("user");
+
+        let pack1 = bundled.join("pack1");
+        fs::create_dir_all(&pack1).unwrap();
+        fs::write(
+            pack1.join("command.toml"),
+            "[[commands]]\nid = \"dup\"\ntype = \"voice\"\n",
+        )
+        .unwrap();
+
+        let pack2 = bundled.join("pack2");
+        fs::create_dir_all(&pack2).unwrap();
+        fs::write(
+            pack2.join("command.toml"),
+            "[[commands]]\nid = \"dup\"\ntype = \"voice\"\n",
+        )
+        .unwrap();
+
+        let (packs, errors) = parse_commands_from_dirs(&bundled, &user);
+        let dup_count = packs
+            .iter()
+            .flat_map(|p| p.commands.iter())
+            .filter(|c| c.id == "dup")
+            .count();
+        assert_eq!(dup_count, 1, "only one 'dup' command must survive");
+        assert!(!errors.is_empty(), "duplicate ID warning must be surfaced");
     }
 }
