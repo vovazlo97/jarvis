@@ -271,16 +271,28 @@ pub(crate) fn execute_command(text: &str, rt: &tokio::runtime::Runtime) -> bool 
     let commands_list = command_registry::get_snapshot();
     let commands_list = &*commands_list;
 
-    let cmd_result = if let Some((intent_id, confidence)) = rt.block_on(intent::classify(text)) {
-        info!(
-            "Intent recognized: {} (confidence: {:.2})",
-            intent_id, confidence
-        );
-        intent::get_command_by_intent(commands_list, &intent_id)
-    } else {
-        info!("Intent not recognized, trying levenshtein fallback...");
-        commands::fetch_command(text, commands_list)
-    };
+    let (cmd_result, intent_confidence) =
+        if let Some((intent_id, confidence)) = rt.block_on(intent::classify(text)) {
+            let level = dispatcher::confidence_level(Some(confidence));
+            if level == dispatcher::ConfidenceLevel::Low {
+                warn!(
+                    "Low-confidence intent: {} ({:.2} < {:.2})",
+                    intent_id,
+                    confidence,
+                    jarvis_core::config::DISPATCHER_CONFIDENCE_THRESHOLD
+                );
+            } else {
+                info!(
+                    "Intent recognized: {} (confidence: {:.2})",
+                    intent_id, confidence
+                );
+            }
+            let result = intent::get_command_by_intent(commands_list, &intent_id);
+            (result, Some(confidence))
+        } else {
+            info!("Intent not recognized, trying levenshtein fallback...");
+            (commands::fetch_command(text, commands_list), None)
+        };
 
     // Intent classification complete — now entering Responding phase.
     // Emitted once regardless of which branch handles the command (found, script, not-found).
@@ -289,11 +301,15 @@ pub(crate) fn execute_command(text: &str, rt: &tokio::runtime::Runtime) -> bool 
     });
 
     if let Some((cmd_path, cmd_config)) = cmd_result {
+        let route = dispatcher::route(&cmd_config.id, intent_confidence);
         info!(
-            "Command found: {:?} (namespace: {}, priority: {})",
+            "Command found: {:?} (route: {:?}, priority: {}, confidence: {})",
             cmd_path,
-            dispatcher::namespace_of(&cmd_config.id),
-            cmd_config.priority
+            route,
+            cmd_config.priority,
+            intent_confidence
+                .map(|c| format!("{:.2}", c))
+                .unwrap_or_else(|| "fuzzy".to_string())
         );
 
         // "script_ref" is a virtual command inserted by scripts::as_virtual_commands()

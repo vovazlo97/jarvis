@@ -34,8 +34,31 @@ pub enum DispatchRoute {
     Unknown(String),
 }
 
+/// Confidence classification relative to `DISPATCHER_CONFIDENCE_THRESHOLD`.
+#[derive(Debug, PartialEq, Eq)]
+pub enum ConfidenceLevel {
+    /// confidence >= DISPATCHER_CONFIDENCE_THRESHOLD (0.70)
+    High,
+    /// confidence < DISPATCHER_CONFIDENCE_THRESHOLD
+    Low,
+    /// No confidence available — command came via fuzzy/regex fallback, not intent.
+    Unknown,
+}
+
+/// Classify confidence score relative to the dispatch threshold.
+pub fn confidence_level(confidence: Option<f64>) -> ConfidenceLevel {
+    match confidence {
+        Some(c) if c >= crate::config::DISPATCHER_CONFIDENCE_THRESHOLD => ConfidenceLevel::High,
+        Some(_) => ConfidenceLevel::Low,
+        None => ConfidenceLevel::Unknown,
+    }
+}
+
 /// Classify a command ID into a dispatch route.
-pub fn route(id: &str) -> DispatchRoute {
+/// `confidence` is the intent classifier score (None if matched via fuzzy/regex fallback).
+/// The route is namespace-based and independent of confidence.
+pub fn route(id: &str, confidence: Option<f64>) -> DispatchRoute {
+    let _ = confidence; // consumed by fast_path.rs for logging — routing is namespace-only
     match namespace_of(id) {
         "system" => DispatchRoute::System,
         "plugin" => DispatchRoute::Plugin,
@@ -86,28 +109,63 @@ mod tests {
         assert_eq!(namespace_of("plugin.weather.get"), "plugin");
     }
 
-    // --- route ---
+    // --- route --- (now takes confidence: Option<f64>)
 
     #[test]
     fn route_system_id() {
-        assert_eq!(route("system.open_browser"), DispatchRoute::System);
+        assert_eq!(route("system.open_browser", None), DispatchRoute::System);
     }
 
     #[test]
     fn route_plugin_id() {
-        assert_eq!(route("plugin.weather.get"), DispatchRoute::Plugin);
+        assert_eq!(route("plugin.weather.get", None), DispatchRoute::Plugin);
     }
 
     #[test]
     fn route_legacy_id_no_dot() {
-        assert_eq!(route("open_browser"), DispatchRoute::Default);
+        assert_eq!(route("open_browser", None), DispatchRoute::Default);
     }
 
     #[test]
     fn route_unknown_namespace() {
         assert_eq!(
-            route("custom.my_cmd"),
+            route("custom.my_cmd", None),
             DispatchRoute::Unknown("custom".to_string())
         );
+    }
+
+    // --- confidence_level ---
+
+    #[test]
+    fn confidence_high_above_threshold() {
+        assert_eq!(confidence_level(Some(0.85)), ConfidenceLevel::High);
+    }
+
+    #[test]
+    fn confidence_high_at_threshold() {
+        assert_eq!(confidence_level(Some(0.70)), ConfidenceLevel::High);
+    }
+
+    #[test]
+    fn confidence_low_below_threshold() {
+        assert_eq!(confidence_level(Some(0.65)), ConfidenceLevel::Low);
+    }
+
+    #[test]
+    fn confidence_low_near_zero() {
+        assert_eq!(confidence_level(Some(0.01)), ConfidenceLevel::Low);
+    }
+
+    #[test]
+    fn confidence_unknown_when_none() {
+        assert_eq!(confidence_level(None), ConfidenceLevel::Unknown);
+    }
+
+    #[test]
+    fn confidence_route_does_not_change_dispatch_route() {
+        // ConfidenceLevel is orthogonal to namespace routing —
+        // same namespace regardless of confidence value.
+        assert_eq!(route("system.cmd", Some(0.50)), DispatchRoute::System);
+        assert_eq!(route("system.cmd", Some(0.99)), DispatchRoute::System);
     }
 }

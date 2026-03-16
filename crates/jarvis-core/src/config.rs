@@ -160,6 +160,13 @@ pub const INTENT_CLASSIFIER_MIN_CONFIDENCE: f64 = 0.88;
 // embedding classifier
 pub const EMBEDDING_MIN_CONFIDENCE: f64 = 0.80;
 
+// Dispatcher confidence threshold.
+// Matches with confidence >= this value are considered high-confidence dispatches.
+// Matches below this threshold are logged as low-confidence (prep for F3 LLM fallback).
+// Distinct from EMBEDDING_MIN_CONFIDENCE: the classifier accepts at 0.80,
+// the dispatcher classifies quality at 0.70.
+pub const DISPATCHER_CONFIDENCE_THRESHOLD: f64 = 0.70;
+
 // AUDIO PROCESSING DEFAULTS
 pub const DEFAULT_NOISE_SUPPRESSION: NoiseSuppressionBackend = NoiseSuppressionBackend::None;
 pub const DEFAULT_GAIN_NORMALIZER: bool = false;
