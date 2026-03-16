@@ -24,7 +24,7 @@
 - **Version:** 0.9.0 (Phase E4 complete → Phase E5 in progress)
 - **Active branch:** feature/phase-e4-marketplace
 - **Phase:** E5 Community & Growth (target v1.0.0)
-- **Last milestone:** TASK-076 done (2026-03-15) — Phase E4 complete. Plugin Marketplace MVP: registry schema, fetch_marketplace + install_plugin Tauri commands, Marketplace GUI tab, submission + trust docs, i18n for marketplace + nav.
+- **Last milestone:** TASK-E4C-9 done (2026-03-16) — Phase E4 continuation complete. Wired Marketplace frontend to real Tauri backend (removed all mock data), added uninstall_plugin + install_plugin_from_zip + install_plugin_from_url commands, per-plugin installing state, error/success toasts, manual install UI (ZIP + URL), Scripts button in Header nav, compact nav CSS.
 
 ## Known Issues & Technical Debt
 

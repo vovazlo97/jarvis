@@ -116,6 +116,18 @@
 - [x] TASK-075: Plugin trust model — docs/marketplace-trust.md; verified/community/experimental; maintainer-only assignment (2026-03-15)
 - [x] TASK-076: i18n infrastructure — marketplace + nav keys added to en/ru/ua FTL files; Nav.svelte updated to use i18n (2026-03-15)
 
+### Phase E4 Continuation — Marketplace wiring & UX (2026-03-16)
+
+- [x] TASK-E4C-1: `uninstall_plugin(id)` Tauri command — removes APP_CONFIG_DIR/plugins/<id>/ (2026-03-16)
+- [x] TASK-E4C-2: `install_plugin_from_zip(path)` Tauri command — reads local ZIP, extracts shared helper `extract_and_validate_zip` (2026-03-16)
+- [x] TASK-E4C-3: `install_plugin_from_url(url, plugin_id)` Tauri command — async download + extract (2026-03-16)
+- [x] TASK-E4C-4: Wire Marketplace frontend to real Tauri commands — replace mock data with invoke calls, real install/uninstall, loading/error states (2026-03-16)
+- [x] TASK-E4C-5: MarketplaceCard `installing` prop — disabled state + "Installing…" label (2026-03-16)
+- [x] TASK-E4C-6: ZIP + URL manual install UI — collapsible `<details>` section in Marketplace page (2026-03-16)
+- [x] TASK-E4C-7: Compact nav — Scripts button added to Header, flex-shrink + responsive btn-text CSS (2026-03-16)
+- [x] TASK-E4C-8: Register 3 new commands in main.rs invoke_handler (2026-03-16)
+- [x] TASK-E4C-9: UI/UX — error toast (red), retry button on fetch failure, error detail display (2026-03-16)
+
 ---
 
 ## 📋 Backlog — Phase E5: Community & Growth (v1.0.0)

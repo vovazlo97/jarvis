@@ -71,7 +71,11 @@
             <span class="btn-text">{t('header-commands')}</span>
             <span class="btn-badge purple">{commandsCount}+</span>
         </button>
-        
+
+        <button class="header-btn" on:click={() => $goto('/scripts')}>
+            <span class="btn-text">{t('nav-scripts')}</span>
+        </button>
+
         <button class="header-btn" on:click={() => $goto('/marketplace')}>
             <span class="btn-text">{t('nav-marketplace')}</span>
         </button>

@@ -1,4 +1,7 @@
 <script lang="ts">
+    import { onMount } from "svelte"
+    import { invoke } from "@tauri-apps/api/core"
+    import { open } from "@tauri-apps/plugin-dialog"
     import { Space } from "@svelteuidev/core"
     import { Reload } from "radix-icons-svelte"
 
@@ -8,109 +11,133 @@
 
     // ── Types ────────────────────────────────────────────────────────────────────
 
-    interface Plugin {
+    interface RegistryEntry {
         id: string
         name: string
         description: string
         version: string
         author: string
-        category: string
         tags: string[]
-        trust_level: "verified" | "community" | "experimental"
+        trust_level: string
         homepage: string | null
+        download_url: string
+        checksum_sha256: string
+        min_jarvis_version: string
+        published_at: string
     }
-
-    // ── Mock data ────────────────────────────────────────────────────────────────
-
-    const ALL_PLUGINS: Plugin[] = [
-        {
-            id: "hello-world",
-            name: "Hello World",
-            description: "Greets the user by name — demonstrates Lua slots and notify API",
-            version: "1.0.0",
-            author: "jarvis-community",
-            category: "Scripts",
-            tags: ["demo", "lua"],
-            trust_level: "verified",
-            homepage: "https://github.com/vovazlo97/jarvis",
-        },
-        {
-            id: "system-info",
-            name: "System Info",
-            description: "Reports CPU load and RAM usage via jarvis.sysinfo Lua API",
-            version: "1.0.0",
-            author: "jarvis-community",
-            category: "Automation",
-            tags: ["demo", "lua", "system"],
-            trust_level: "verified",
-            homepage: "https://github.com/vovazlo97/jarvis",
-        },
-        {
-            id: "automation-stub",
-            name: "Automation Stub",
-            description: "Reference plugin demonstrating HTTP requests and process spawn patterns",
-            version: "1.0.0",
-            author: "jarvis-community",
-            category: "Automation",
-            tags: ["http", "automation"],
-            trust_level: "community",
-            homepage: "https://github.com/vovazlo97/jarvis",
-        },
-        {
-            id: "spotify-control",
-            name: "Spotify Control",
-            description: "Control Spotify playback — play, pause, next, previous, volume",
-            version: "0.9.2",
-            author: "devuser42",
-            category: "Audio",
-            tags: ["spotify", "audio", "media"],
-            trust_level: "community",
-            homepage: null,
-        },
-        {
-            id: "wake-on-lan",
-            name: "Wake on LAN",
-            description: "Send magic packets to wake up computers on your local network",
-            version: "1.2.0",
-            author: "netplugins",
-            category: "Automation",
-            tags: ["network", "lan"],
-            trust_level: "experimental",
-            homepage: null,
-        },
-    ]
 
     const CATEGORIES = ["All", "Automation", "Audio", "Scripts"]
 
     // ── State ────────────────────────────────────────────────────────────────────
 
+    let plugins: RegistryEntry[] = []
+    let installedIds: Set<string> = new Set()
+    let loading = false
+    let fetchError = ""
+    let installing: Set<string> = new Set()
     let search = ""
     let activeCategory = "All"
-    let installedIds: Set<string> = new Set()
     let successMsg = ""
+    let errorMsg = ""
 
-    $: filtered = ALL_PLUGINS.filter(p => {
-        const matchCat = activeCategory === "All" || p.category === activeCategory
+    // Manual install state
+    let manualUrl = ""
+    let manualId = ""
+
+    $: filtered = plugins.filter(p => {
         const q = search.trim().toLowerCase()
         const matchSearch = !q
             || p.name.toLowerCase().includes(q)
             || p.description.toLowerCase().includes(q)
             || p.tags.some(t => t.includes(q))
-        return matchCat && matchSearch
+        return matchSearch
     })
+
+    // ── Lifecycle ─────────────────────────────────────────────────────────────────
+
+    onMount(async () => {
+        await loadInstalled()
+        await loadRegistry()
+    })
+
+    async function loadInstalled() {
+        try {
+            const ids = await invoke<string[]>("list_installed_plugins")
+            installedIds = new Set(ids)
+        } catch {
+            installedIds = new Set()
+        }
+    }
+
+    async function loadRegistry() {
+        loading = true
+        fetchError = ""
+        try {
+            plugins = await invoke<RegistryEntry[]>("fetch_marketplace")
+        } catch (e) {
+            fetchError = String(e)
+        } finally {
+            loading = false
+        }
+    }
 
     // ── Actions ───────────────────────────────────────────────────────────────────
 
-    function toggleInstall(id: string) {
-        const next = new Set(installedIds)
-        if (next.has(id)) {
-            next.delete(id)
-            flash(`Plugin "${id}" uninstalled`)
-        } else {
-            next.add(id)
-            flash(`Plugin "${id}" installed`)
+    async function handleInstall(entry: RegistryEntry) {
+        installing = new Set([...installing, entry.id])
+        errorMsg = ""
+        try {
+            await invoke("install_plugin", { entry })
+            installedIds = new Set([...installedIds, entry.id])
+            flash(`Plugin "${entry.name}" installed`)
+        } catch (e) {
+            errorMsg = String(e)
+        } finally {
+            installing = new Set([...installing].filter(x => x !== entry.id))
         }
-        installedIds = next
+    }
+
+    async function handleUninstall(id: string) {
+        errorMsg = ""
+        try {
+            await invoke("uninstall_plugin", { id })
+            const next = new Set(installedIds)
+            next.delete(id)
+            installedIds = next
+            flash(`Plugin "${id}" removed`)
+        } catch (e) {
+            errorMsg = String(e)
+        }
+    }
+
+    async function handleZipInstall() {
+        errorMsg = ""
+        try {
+            const path = await open({ filters: [{ name: "ZIP", extensions: ["zip"] }] })
+            if (!path) return
+            await invoke("install_plugin_from_zip", { path })
+            await loadInstalled()
+            flash("Plugin installed from ZIP")
+        } catch (e) {
+            errorMsg = String(e)
+        }
+    }
+
+    async function handleUrlInstall() {
+        if (!manualUrl.trim() || !manualId.trim()) {
+            errorMsg = "Please enter both a URL and a plugin ID"
+            return
+        }
+        errorMsg = ""
+        try {
+            await invoke("install_plugin_from_url", { url: manualUrl.trim(), pluginId: manualId.trim() })
+            await loadInstalled()
+            flash(`Plugin "${manualId}" installed from URL`)
+            manualUrl = ""
+            manualId = ""
+        } catch (e) {
+            errorMsg = String(e)
+        }
     }
 
     function flash(msg: string) {
@@ -119,9 +146,12 @@
     }
 </script>
 
-<!-- ── Toast ──────────────────────────────────────────────────────────────────── -->
+<!-- ── Toasts ─────────────────────────────────────────────────────────────────── -->
 {#if successMsg}
     <div class="toast success">{successMsg}</div>
+{/if}
+{#if errorMsg}
+    <div class="toast error">{errorMsg}</div>
 {/if}
 
 <Space h="xl" />
@@ -130,9 +160,9 @@
 <div class="page-header">
     <div>
         <h2 class="page-title">Marketplace</h2>
-        <p class="page-sub">{filtered.length} of {ALL_PLUGINS.length} plugins</p>
+        <p class="page-sub">{filtered.length} of {plugins.length} plugins</p>
     </div>
-    <button class="icon-btn" title="Refresh" on:click={() => { search = ""; activeCategory = "All" }}>
+    <button class="icon-btn" title="Refresh" on:click={async () => { await loadInstalled(); await loadRegistry() }}>
         <Reload size={16} />
     </button>
 </div>
@@ -158,10 +188,33 @@
     </div>
 </div>
 
+<!-- ── Manual install ─────────────────────────────────────────────────────────── -->
+<details class="manual-install">
+    <summary>Install from file or URL</summary>
+    <div class="manual-body">
+        <button class="cat-btn" on:click={handleZipInstall}>Install from ZIP</button>
+        <div class="url-row">
+            <input bind:value={manualUrl} placeholder="ZIP download URL…" class="search-input" />
+            <input bind:value={manualId} placeholder="plugin-id" class="search-input short" />
+            <button class="cat-btn active" on:click={handleUrlInstall}>Install</button>
+        </div>
+    </div>
+</details>
+
 <Space h="md" />
 
 <!-- ── Plugin grid ────────────────────────────────────────────────────────────── -->
-{#if filtered.length === 0}
+{#if loading}
+    <div class="empty-state">
+        <p>Loading plugins…</p>
+    </div>
+{:else if fetchError}
+    <div class="empty-state error-state">
+        <p>Failed to load registry</p>
+        <p class="error-detail">{fetchError}</p>
+        <button class="cat-btn active" on:click={loadRegistry}>Retry</button>
+    </div>
+{:else if filtered.length === 0}
     <div class="empty-state">
         <p>No plugins found for "<strong>{search || activeCategory}</strong>"</p>
         <button class="cat-btn active" on:click={() => { search = ""; activeCategory = "All" }}>
@@ -174,7 +227,10 @@
             <MarketplaceCard
                 {plugin}
                 installed={installedIds.has(plugin.id)}
-                on:toggle={() => toggleInstall(plugin.id)}
+                installing={installing.has(plugin.id)}
+                on:toggle={() => installedIds.has(plugin.id)
+                    ? handleUninstall(plugin.id)
+                    : handleInstall(plugin)}
             />
         {/each}
     </div>
@@ -218,7 +274,7 @@
     &:hover { color: #fff; background: rgba(255,255,255,0.1); }
 }
 
-// ── Toast ─────────────────────────────────────────────────────────────────────
+// ── Toasts ────────────────────────────────────────────────────────────────────
 
 .toast {
     padding: 0.6rem 1rem;
@@ -230,6 +286,11 @@
         border: 1px solid rgba(138,200,50,0.4);
         color: #8AC832;
     }
+    &.error {
+        background: rgba(255,80,80,0.12);
+        border: 1px solid rgba(255,80,80,0.4);
+        color: #ff6464;
+    }
 }
 .empty-state {
     text-align: center;
@@ -238,6 +299,14 @@
     font-size: 0.85rem;
     p { margin: 0 0 1rem; }
     strong { color: rgba(255,255,255,0.6); }
+    &.error-state p:first-child { color: rgba(255,255,255,0.6); }
+}
+.error-detail {
+    font-size: 0.72rem;
+    color: rgba(255,100,100,0.7) !important;
+    word-break: break-all;
+    max-width: 400px;
+    margin: 0 auto 1rem !important;
 }
 
 // ── Toolbar ───────────────────────────────────────────────────────────────────
@@ -262,6 +331,7 @@
     transition: border-color 0.15s;
     &::placeholder { color: rgba(255,255,255,0.25); }
     &:focus { border-color: rgba(82,254,254,0.4); }
+    &.short { flex: 0 0 120px; min-width: 0; }
 }
 .categories {
     display: flex;
@@ -285,6 +355,35 @@
         border-color: rgba(82,254,254,0.4);
         color: #52fefe;
     }
+}
+
+// ── Manual install ────────────────────────────────────────────────────────────
+
+.manual-install {
+    margin-top: 0.75rem;
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 8px;
+    padding: 0.5rem 0.75rem;
+
+    summary {
+        cursor: pointer;
+        font-size: 0.75rem;
+        color: rgba(255,255,255,0.35);
+        user-select: none;
+        &:hover { color: rgba(255,255,255,0.6); }
+    }
+}
+.manual-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding-top: 0.6rem;
+}
+.url-row {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    align-items: center;
 }
 
 // ── Grid ─────────────────────────────────────────────────────────────────────
