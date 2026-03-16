@@ -54,23 +54,6 @@ pub fn init() -> Result<(), String> {
     Ok(())
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// normalize_backend must treat "None", "NONE", "", and "none" all as "none".
-    /// It must pass through real model IDs unchanged.
-    #[test]
-    fn normalize_backend_handles_all_none_variants() {
-        assert_eq!(normalize_backend("None"), "none");
-        assert_eq!(normalize_backend("NONE"), "none");
-        assert_eq!(normalize_backend("none"), "none");
-        assert_eq!(normalize_backend(""), "none");
-        assert_eq!(normalize_backend("some-model-id"), "some-model-id");
-        assert_eq!(normalize_backend("gliner-small"), "gliner-small");
-    }
-}
-
 pub fn extract(text: &str, slots: &HashMap<String, SlotDefinition>) -> HashMap<String, SlotValue> {
     if slots.is_empty() {
         return HashMap::new();
@@ -85,5 +68,22 @@ pub fn extract(text: &str, slots: &HashMap<String, SlotDefinition>) -> HashMap<S
                 HashMap::new()
             }
         },
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// normalize_backend must treat "None", "NONE", "", and "none" all as "none".
+    /// It must pass through real model IDs unchanged.
+    #[test]
+    fn normalize_backend_handles_all_none_variants() {
+        assert_eq!(normalize_backend("None"), "none");
+        assert_eq!(normalize_backend("NONE"), "none");
+        assert_eq!(normalize_backend("none"), "none");
+        assert_eq!(normalize_backend(""), "none");
+        assert_eq!(normalize_backend("some-model-id"), "some-model-id");
+        assert_eq!(normalize_backend("gliner-small"), "gliner-small");
     }
 }

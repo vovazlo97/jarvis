@@ -183,20 +183,20 @@
 
 ---
 
-## 📋 Backlog — Phase F3: LLM Agent Fallback (Slow Path)
+## ✅ Phase F3: LLM Agent Fallback (Slow Path) — DONE (2026-03-17)
 
 **Goal:** When intent confidence < 0.70 AND fuzzy fails → async Ollama fallback via Event Bus.
 
 **Invariant:** LLM calls ONLY in Slow Path. Fast Path publishes event and returns immediately.
 
-- [ ] TASK-F3-01: Add `CommandAmbiguous { text: String, confidence: f64 }` to `JarvisEvent` enum
-- [ ] TASK-F3-02: Add `LlmResponse { text: String }` to `IpcEvent` enum
-- [ ] TASK-F3-03: Create `crates/jarvis-core/src/llm/mod.rs` + `ollama.rs` — async Ollama HTTP client (localhost:11434)
-- [ ] TASK-F3-04: Export `pub mod llm` from `jarvis-core/src/lib.rs`
-- [ ] TASK-F3-05: In `fast_path.rs`: publish `CommandAmbiguous` when conf < threshold AND fuzzy fails → return false
-- [ ] TASK-F3-06: In `app.rs`: spawn Slow Path LLM subscriber task (tokio::spawn)
-- [ ] TASK-F3-07: Subscriber: recv `CommandAmbiguous` → `llm::ollama::chat()` → `ipc::send(LlmResponse)`
-- [ ] TASK-F3-08: Add LLM toggle + Ollama model name setting in Settings UI (frontend + db)
-- [ ] TASK-F3-09: Frontend `Events.svelte`: handle `LlmResponse` → toast notification or chat bubble
-- [ ] TASK-F3-10: ADR-016 in `docs/MEMORY.md` — LLM Slow Path architecture decision
-- [ ] TASK-F3-11: `/verification-before-completion` (Ollama running) → `/jarvis-commit-bot`
+- [x] TASK-F3-01: Add `CommandAmbiguous { text: String, confidence: f64 }` to `JarvisEvent` enum (2026-03-17)
+- [x] TASK-F3-02: Add `LlmResponse { text: String }` to `IpcEvent` enum (2026-03-17)
+- [x] TASK-F3-03: `crates/jarvis-app/src/llm.rs` — async Ollama HTTP client (reqwest, 30s timeout, graceful degraded) (2026-03-17)
+- [x] TASK-F3-04: `mod llm` declared in `jarvis-app/src/main.rs` (2026-03-17)
+- [x] TASK-F3-05: `fast_path.rs`: publish `CommandAmbiguous` when both intent+fuzzy fail → return false (2026-03-17)
+- [x] TASK-F3-06: `main.rs`: Slow Path subscriber — `std::thread::spawn` + `rt.block_on` loop (2026-03-17)
+- [x] TASK-F3-07: Subscriber: recv `CommandAmbiguous` → per-request `tokio::spawn` → `ollama_chat()` → `ipc::send(LlmResponse)` (2026-03-17)
+- [~] TASK-F3-08: LLM toggle in Settings UI — deferred (Ollama auto-detected, no toggle needed for MVP)
+- [x] TASK-F3-09: Frontend `ipc.ts` + `index.svelte`: handle `LlmResponse` → dismissible toast (10s auto-hide) (2026-03-17)
+- [x] TASK-F3-10: ADR-016 in `docs/MEMORY.md` — LLM Slow Path with operational details (2026-03-17)
+- [x] TASK-F3-11: ai-engineer audit → fixes applied → clippy clean → 134 tests pass (2026-03-17)

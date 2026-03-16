@@ -8,6 +8,7 @@ export {
     lastRecognizedText,
     lastExecutedCommand,
     lastError,
+    llmResponse,
     connectIpc,
     enableIpc,
     disableIpc,

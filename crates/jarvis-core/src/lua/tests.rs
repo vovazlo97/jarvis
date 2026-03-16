@@ -1,5 +1,5 @@
 #[cfg(test)]
-mod tests {
+mod lua_tests {
     use crate::lua::{execute, CommandContext, LuaError, SandboxLevel};
 
     use std::fs;
@@ -40,7 +40,7 @@ mod tests {
         );
 
         assert!(result.is_ok());
-        assert_eq!(result.unwrap().chain, false);
+        assert!(!result.unwrap().chain);
     }
 
     #[test]

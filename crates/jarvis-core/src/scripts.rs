@@ -408,6 +408,34 @@ pub fn load_script(id: &str) -> Option<Script> {
 /// Convert scripts to virtual JCommandsList entries so the intent classifier
 /// can learn their phrases. Each script becomes a virtual command with
 /// cmd_type = "script_ref". Scripts without any phrases are skipped.
+pub fn as_virtual_commands(scripts: &[Script]) -> Vec<crate::JCommandsList> {
+    let dir = scripts_dir();
+    scripts
+        .iter()
+        .filter_map(|s| {
+            if s.phrases_ru.is_empty() && s.phrases_en.is_empty() {
+                return None;
+            }
+            let mut phrases = std::collections::HashMap::new();
+            if !s.phrases_ru.is_empty() {
+                phrases.insert("ru".to_string(), s.phrases_ru.clone());
+            }
+            if !s.phrases_en.is_empty() {
+                phrases.insert("en".to_string(), s.phrases_en.clone());
+            }
+            let mut sounds = std::collections::HashMap::new();
+            if !s.sounds_ru.is_empty() {
+                sounds.insert("ru".to_string(), s.sounds_ru.clone());
+            }
+            let cmd = crate::commands::JCommand::new_script_ref(s.id.clone(), phrases, sounds);
+            Some(crate::JCommandsList {
+                path: dir.clone(),
+                commands: vec![cmd],
+            })
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -540,32 +568,4 @@ mod tests {
             phrases_en
         );
     }
-}
-
-pub fn as_virtual_commands(scripts: &[Script]) -> Vec<crate::JCommandsList> {
-    let dir = scripts_dir();
-    scripts
-        .iter()
-        .filter_map(|s| {
-            if s.phrases_ru.is_empty() && s.phrases_en.is_empty() {
-                return None;
-            }
-            let mut phrases = std::collections::HashMap::new();
-            if !s.phrases_ru.is_empty() {
-                phrases.insert("ru".to_string(), s.phrases_ru.clone());
-            }
-            if !s.phrases_en.is_empty() {
-                phrases.insert("en".to_string(), s.phrases_en.clone());
-            }
-            let mut sounds = std::collections::HashMap::new();
-            if !s.sounds_ru.is_empty() {
-                sounds.insert("ru".to_string(), s.sounds_ru.clone());
-            }
-            let cmd = crate::commands::JCommand::new_script_ref(s.id.clone(), phrases, sounds);
-            Some(crate::JCommandsList {
-                path: dir.clone(),
-                commands: vec![cmd],
-            })
-        })
-        .collect()
 }

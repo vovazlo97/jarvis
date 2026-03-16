@@ -19,14 +19,14 @@
 | ADR-013 | Release version bumped in 4 files simultaneously | Cargo.toml [workspace.package], installer.iss #define MyAppVersion, tauri.conf.json "version", frontend/package.json "version"; installer.iss CI value overridden by /DMyAppVersion= but fallback must match; automated check absent — manual discipline required per release | 2026-03-15 |
 | ADR-014 | Plugin directory at project root `plugins/`, scanned at startup via `manifest::scan_plugins_dir()` | Plugins loaded before audio/intent init; non-fatal (invalid manifests skipped with WARN); contribution conventions in `docs/plugin-contribution.md`; plugin.json schema stable from v0.8.0 | 2026-03-15 |
 | ADR-015 | Namespace encoded in command ID via dot-prefix (`system.open_browser`, `plugin.hello.greet`) | Backward compatible — IDs without dot get namespace "default"; enables namespace-aware routing and conflict resolution; `dispatcher::namespace_of(id)` extracts prefix | 2026-03-16 |
-| ADR-016 | LLM fallback via Slow Path Event Bus only | Fast Path publishes `CommandAmbiguous { text, confidence }` and returns false (Idle) immediately; Slow Path tokio task subscribes, calls Ollama async, sends `IpcEvent::LlmResponse`; Fast Path latency invariant preserved | 2026-03-16 |
+| ADR-016 | LLM fallback via Slow Path Event Bus only | Fast Path publishes `CommandAmbiguous { text, confidence }` and returns false (Idle) immediately; Slow Path: `std::thread::spawn` → `rt.block_on` loop → per-request `tokio::spawn` so loop stays live during 30s Ollama timeout; calls `localhost:11434/api/chat`; sends `IpcEvent::LlmResponse`; lag handled with WARN; no startup ping (Ollama is optional); GUI shows dismissible toast (10s) | 2026-03-16 |
 
 ## Current State
 
-- **Version:** 0.6.0 (Phase F1 done → F1.5 implemented → F2/F3 planned)
+- **Version:** 0.6.0 (F1 → F1.5 → F2 → F3 complete)
 - **Active branch:** feature/core-stabilization-v0.6.0
-- **Phase:** F1.5 Command Dispatcher (planned) → F2 Intent Pipeline → F3 LLM Fallback
-- **Last milestone:** Phase F1 done (2026-03-16) — Lua/commands production quality: 11 fixes, 15 integration tests, cargo clippy clean. Phase E4 continuation also complete: Marketplace wired to real Tauri backend, install/uninstall/ZIP/URL commands, error toasts, Scripts nav button.
+- **Phase:** F1–F3 done → next: Phase E5 Community (v1.0.0) or F4 TBD
+- **Last milestone:** Phase F3 done (2026-03-17) — LLM Slow Path async: JarvisEvent::CommandAmbiguous, Ollama HTTP client (jarvis-app/src/llm.rs), per-request tokio::spawn subscriber, IpcEvent::LlmResponse, GUI toast. 134 tests pass, clippy clean.
 
 ## Known Issues & Technical Debt
 

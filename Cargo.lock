@@ -3366,6 +3366,8 @@ dependencies = [
  "parking_lot",
  "platform-dirs",
  "rand 0.8.5",
+ "reqwest 0.13.1",
+ "serde",
  "simple-log",
  "tokio",
  "tray-icon",

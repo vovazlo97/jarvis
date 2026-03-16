@@ -167,6 +167,17 @@ pub async fn classify(text: &str) -> Option<(String, f64)> {
     }
 }
 
+// unified command lookup by intent ID - works for all backends
+pub fn get_command_by_intent<'a>(
+    commands: &'a [JCommandsList],
+    intent_id: &str,
+) -> Option<(&'a PathBuf, &'a JCommand)> {
+    if matches!(BACKEND.get().map(|s| s.as_str()), Some("none")) {
+        return None;
+    }
+    commands::get_command_by_id(commands, intent_id)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -212,15 +223,4 @@ mod tests {
             "fallback must be a different model than the Russian preferred model"
         );
     }
-}
-
-// unified command lookup by intent ID - works for all backends
-pub fn get_command_by_intent<'a>(
-    commands: &'a [JCommandsList],
-    intent_id: &str,
-) -> Option<(&'a PathBuf, &'a JCommand)> {
-    if matches!(BACKEND.get().map(|s| s.as_str()), Some("none")) {
-        return None;
-    }
-    commands::get_command_by_id(commands, intent_id)
 }

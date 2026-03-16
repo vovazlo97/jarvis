@@ -10,10 +10,11 @@
 
 use std::time::SystemTime;
 
+use jarvis_core::event_bus::JarvisEvent;
 use jarvis_core::{
     audio,
     audio_buffer::AudioRingBuffer,
-    audio_processing, command_registry, commands, config, dispatcher, i18n, intent,
+    audio_processing, command_registry, commands, config, dispatcher, event_bus, i18n, intent,
     ipc::{self, IpcEvent},
     recorder, scripts, slots, stt, voices, AssistantState, SOUND_DIR,
 };
@@ -428,9 +429,14 @@ pub(crate) fn execute_command(text: &str, rt: &tokio::runtime::Runtime) -> bool 
             }
         }
     } else {
-        // Intent not recognized AND fuzzy fallback failed — play "not found" line
-        // ("Чего вы пытаетесь добиться, сэр?" — see resources/sound/jarvis-remaster/)
+        // Intent not recognized AND fuzzy fallback failed.
+        // Publish to Slow Path — LLM subscriber will attempt Ollama fallback (ADR-016).
+        // Fast Path returns immediately; LLM response arrives async via IpcEvent::LlmResponse.
         info!("No command found for: '{}'", text);
+        event_bus::publish(JarvisEvent::CommandAmbiguous {
+            text: text.to_string(),
+            confidence: intent_confidence.unwrap_or(0.0),
+        });
         voices::play_not_found();
         // Reset speech recognizer immediately: prevents the not-found sound echo from
         // being fed into an already-full Vosk buffer on the next recognition pass.
