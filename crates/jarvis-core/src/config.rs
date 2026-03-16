@@ -230,6 +230,16 @@ pub fn user_scripts_dir() -> std::path::PathBuf {
         .join("scripts")
 }
 
+/// Returns the directory where user-installed plugins are stored.
+/// Persistent across builds and updates.
+/// Windows: %APPDATA%\com.priler.jarvis\plugins\
+pub fn user_plugins_dir() -> std::path::PathBuf {
+    crate::APP_CONFIG_DIR
+        .get()
+        .expect("config::init_dirs() must be called before user_plugins_dir()")
+        .join("plugins")
+}
+
 pub fn get_wake_phrases(lang: &str) -> &'static [&'static str] {
     match lang {
         "ru" => &["джарвис", "джервис", "гарвис", "джарви", "гарви"],

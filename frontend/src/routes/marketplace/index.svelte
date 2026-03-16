@@ -189,7 +189,7 @@
 </div>
 
 <!-- ── Manual install ─────────────────────────────────────────────────────────── -->
-<details class="manual-install">
+<details class="manual-install" open={!!fetchError}>
     <summary>Install from file or URL</summary>
     <div class="manual-body">
         <button class="cat-btn" on:click={handleZipInstall}>Install from ZIP</button>
@@ -210,8 +210,13 @@
     </div>
 {:else if fetchError}
     <div class="empty-state error-state">
-        <p>Failed to load registry</p>
-        <p class="error-detail">{fetchError}</p>
+        {#if fetchError.includes("registry_unavailable")}
+            <p>Marketplace registry is not yet available</p>
+            <p class="error-detail">The online registry hasn't launched yet. Use manual install below to install plugins from a ZIP file or URL.</p>
+        {:else}
+            <p>Failed to load registry</p>
+            <p class="error-detail">{fetchError}</p>
+        {/if}
         <button class="cat-btn active" on:click={loadRegistry}>Retry</button>
     </div>
 {:else if filtered.length === 0}

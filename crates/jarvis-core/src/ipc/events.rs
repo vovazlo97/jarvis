@@ -67,4 +67,7 @@ pub enum IpcAction {
 
     // Execute text command
     TextCommand { text: String },
+
+    // Plugin was installed — app should rescan user_plugins_dir and hot-reload commands
+    PluginInstalled { id: String },
 }

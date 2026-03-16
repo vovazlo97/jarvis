@@ -4,6 +4,9 @@ use sha2::{Digest, Sha256};
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
+/// Port must match `IPC_PORT` in jarvis-core/ipc/server.rs.
+const JARVIS_APP_IPC_PORT: u16 = 9712;
+
 const REGISTRY_URL: &str =
     "https://raw.githubusercontent.com/vovazlo97/jarvis-marketplace/main/registry.json";
 
@@ -44,6 +47,10 @@ pub async fn fetch_marketplace() -> Result<Vec<RegistryEntry>, String> {
         .await
         .map_err(|e| format!("Failed to fetch registry: {e}"))?;
 
+    if response.status() == reqwest::StatusCode::NOT_FOUND {
+        log::warn!("Marketplace registry not found at {REGISTRY_URL} (HTTP 404) — registry not yet deployed");
+        return Err("registry_unavailable".to_string());
+    }
     if !response.status().is_success() {
         return Err(format!("Registry returned HTTP {}", response.status()));
     }
@@ -118,6 +125,8 @@ pub async fn install_plugin(entry: RegistryEntry) -> Result<String, String> {
         ));
     }
 
+    notify_plugin_installed(&entry.id).await;
+
     Ok(format!("Plugin '{}' installed successfully", entry.id))
 }
 
@@ -165,7 +174,7 @@ pub fn uninstall_plugin(id: String) -> Result<String, String> {
 
 /// Install a plugin from a local ZIP file path.
 #[tauri::command]
-pub fn install_plugin_from_zip(path: String) -> Result<String, String> {
+pub async fn install_plugin_from_zip(path: String) -> Result<String, String> {
     let bytes = std::fs::read(&path).map_err(|e| format!("Failed to read ZIP file: {e}"))?;
     let base_dir = APP_CONFIG_DIR
         .get()
@@ -177,12 +186,20 @@ pub fn install_plugin_from_zip(path: String) -> Result<String, String> {
     let id = read_plugin_id_from_archive(&mut archive)?;
 
     extract_and_validate_zip(&bytes, &id, base_dir)?;
+    notify_plugin_installed(&id).await;
+
     Ok(format!("Plugin '{}' installed from local ZIP", id))
 }
 
-/// Install a plugin by downloading a ZIP from a URL (no checksum verification).
+/// Install a plugin by downloading a ZIP from a URL.
+/// If `checksum_sha256` is provided, the download is verified before extraction.
+/// If absent, install proceeds with a WARN in the log.
 #[tauri::command]
-pub async fn install_plugin_from_url(url: String, plugin_id: String) -> Result<String, String> {
+pub async fn install_plugin_from_url(
+    url: String,
+    plugin_id: String,
+    checksum_sha256: Option<String>,
+) -> Result<String, String> {
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(60))
         .build()
@@ -197,10 +214,31 @@ pub async fn install_plugin_from_url(url: String, plugin_id: String) -> Result<S
         .await
         .map_err(|e| format!("Read failed: {e}"))?;
 
+    match &checksum_sha256 {
+        Some(expected) => {
+            let mut hasher = Sha256::new();
+            hasher.update(&bytes);
+            let actual = hex::encode(hasher.finalize());
+            if actual != *expected {
+                return Err(format!(
+                    "Checksum mismatch: expected {expected}, got {actual}"
+                ));
+            }
+        }
+        None => {
+            log::warn!(
+                "install_plugin_from_url: no checksum provided for '{}' — installing without verification",
+                plugin_id
+            );
+        }
+    }
+
     let base_dir = APP_CONFIG_DIR
         .get()
         .ok_or("APP_CONFIG_DIR not initialized")?;
     extract_and_validate_zip(bytes.as_ref(), &plugin_id, base_dir)?;
+    notify_plugin_installed(&plugin_id).await;
+
     Ok(format!("Plugin '{}' installed from URL", plugin_id))
 }
 
@@ -260,6 +298,29 @@ fn extract_and_validate_zip(bytes: &[u8], plugin_id: &str, base_dir: &Path) -> R
     }
 
     Ok(())
+}
+
+/// Notify jarvis-app that a plugin was installed by sending `IpcAction::PluginInstalled`
+/// via WebSocket. Fire-and-forget: non-fatal if jarvis-app is not running.
+async fn notify_plugin_installed(id: &str) {
+    use futures_util::SinkExt;
+    use tokio_tungstenite::tungstenite::Message;
+
+    let url = format!("ws://127.0.0.1:{}/", JARVIS_APP_IPC_PORT);
+    match tokio_tungstenite::connect_async(&url).await {
+        Ok((mut ws, _)) => {
+            let msg = serde_json::json!({ "action": "plugin_installed", "id": id });
+            if let Err(e) = ws.send(Message::Text(msg.to_string().into())).await {
+                log::warn!("notify_plugin_installed: failed to send WS message: {}", e);
+            }
+        }
+        Err(e) => {
+            log::warn!(
+                "notify_plugin_installed: could not connect to jarvis-app (it may not be running): {}",
+                e
+            );
+        }
+    }
 }
 
 /// Read the plugin ID from an open ZIP archive without fully extracting it.
