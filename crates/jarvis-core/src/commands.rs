@@ -307,6 +307,7 @@ pub fn fetch_command<'a>(
 
     let mut result: Option<(&PathBuf, &JCommand)> = None;
     let mut best_score = config::CMD_RATIO_THRESHOLD;
+    let mut best_priority: u8 = 0;
 
     for cmd_list in commands {
         for cmd in &cmd_list.commands {
@@ -332,8 +333,10 @@ pub fn fetch_command<'a>(
                     return Some((&cmd_list.path, cmd));
                 }
 
-                if score > best_score {
+                // strict improvement OR same score with higher priority (tie-breaker)
+                if score > best_score || (score == best_score && cmd.priority > best_priority) {
                     best_score = score;
+                    best_priority = cmd.priority;
                     result = Some((&cmd_list.path, cmd));
                 }
             }
@@ -852,6 +855,63 @@ mod tests {
         assert!(
             !all_ids.contains(&"x"),
             "command with unknown type must be dropped"
+        );
+    }
+
+    // --- priority field ---
+
+    #[test]
+    fn priority_defaults_to_zero() {
+        let cmd: JCommand = toml::from_str("id = \"x\"\ntype = \"voice\"\n").unwrap();
+        assert_eq!(cmd.priority, 0, "priority must default to 0");
+    }
+
+    #[test]
+    fn priority_parsed_from_toml() {
+        let cmd: JCommand =
+            toml::from_str("id = \"x\"\ntype = \"voice\"\npriority = 50\n").unwrap();
+        assert_eq!(cmd.priority, 50);
+    }
+
+    #[test]
+    fn priority_max_value_u8() {
+        let cmd: JCommand =
+            toml::from_str("id = \"x\"\ntype = \"voice\"\npriority = 255\n").unwrap();
+        assert_eq!(cmd.priority, 255);
+    }
+
+    /// When two commands score identically on fuzzy match,
+    /// the one with higher priority should be returned.
+    #[test]
+    fn priority_breaks_tie_in_fuzzy_match() {
+        // Both commands have the same phrase → same fuzzy score for any input
+        // that doesn't reach the 99% early-exit (we use a slightly garbled phrase)
+        let list = cmd_list(vec![
+            cmd_from_toml(
+                r#"
+                id = "low_priority"
+                type = "voice"
+                phrases.ru = ["открой браузер"]
+                priority = 0
+            "#,
+            ),
+            cmd_from_toml(
+                r#"
+                id = "high_priority"
+                type = "voice"
+                phrases.ru = ["открой браузер"]
+                priority = 50
+            "#,
+            ),
+        ]);
+        // Input is garbled enough to avoid the 99%-early-exit but close enough to match both.
+        // Both produce identical float scores → priority must break the tie.
+        let r = fetch_command("открой браузр", &list);
+        assert!(r.is_some(), "must match something");
+        assert_eq!(
+            r.unwrap().1.id,
+            "high_priority",
+            "higher priority must win on tied fuzzy score"
         );
     }
 

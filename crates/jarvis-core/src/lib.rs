@@ -47,6 +47,7 @@ pub mod voices;
 pub mod audio_buffer;
 
 pub mod agent_registry;
+pub mod dispatcher;
 pub mod plugin;
 pub mod scripts;
 

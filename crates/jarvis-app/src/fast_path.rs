@@ -13,7 +13,7 @@ use std::time::SystemTime;
 use jarvis_core::{
     audio,
     audio_buffer::AudioRingBuffer,
-    audio_processing, command_registry, commands, config, i18n, intent,
+    audio_processing, command_registry, commands, config, dispatcher, i18n, intent,
     ipc::{self, IpcEvent},
     recorder, scripts, slots, stt, voices, AssistantState, SOUND_DIR,
 };
@@ -289,7 +289,12 @@ pub(crate) fn execute_command(text: &str, rt: &tokio::runtime::Runtime) -> bool 
     });
 
     if let Some((cmd_path, cmd_config)) = cmd_result {
-        info!("Command found: {:?}", cmd_path);
+        info!(
+            "Command found: {:?} (namespace: {}, priority: {})",
+            cmd_path,
+            dispatcher::namespace_of(&cmd_config.id),
+            cmd_config.priority
+        );
 
         // "script_ref" is a virtual command inserted by scripts::as_virtual_commands()
         // so the intent classifier trains on script phrases. Route to script engine.
