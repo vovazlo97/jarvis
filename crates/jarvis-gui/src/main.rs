@@ -121,6 +121,9 @@ fn main() {
             tauri_commands::fetch_marketplace,
             tauri_commands::install_plugin,
             tauri_commands::list_installed_plugins,
+            tauri_commands::uninstall_plugin,
+            tauri_commands::install_plugin_from_zip,
+            tauri_commands::install_plugin_from_url,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

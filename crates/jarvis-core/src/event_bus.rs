@@ -29,6 +29,10 @@ pub enum JarvisEvent {
 
     /// Error in any pipeline stage.
     Error { message: String },
+
+    /// A plugin was successfully installed — hot-reload subscriber should
+    /// rescan `user_plugins_dir()` and merge new commands into the registry.
+    PluginInstalled { id: String },
 }
 
 /// Capacity of the internal event bus channel.

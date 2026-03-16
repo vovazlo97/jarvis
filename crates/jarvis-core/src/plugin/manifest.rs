@@ -38,19 +38,65 @@ pub struct PluginManifest {
 }
 
 impl PluginManifest {
-    /// Validate that required fields are non-empty.
+    /// Validate required fields with stricter checks:
+    /// - id: non-empty, matches `[a-z0-9][a-z0-9-]*` (path-safe)
+    /// - version: must match `MAJOR.MINOR.PATCH` semver pattern
+    /// - name: non-empty, max 64 characters
     pub fn validate(&self) -> Result<(), String> {
+        // id: non-empty + safe character set
         if self.id.trim().is_empty() {
             return Err("plugin.json: 'id' must not be empty".to_string());
         }
+        if !is_valid_plugin_id(&self.id) {
+            return Err(format!(
+                "plugin.json: 'id' must match [a-z0-9][a-z0-9-]*, got '{}'",
+                self.id
+            ));
+        }
+
+        // version: must look like semver X.Y.Z
         if self.version.trim().is_empty() {
             return Err("plugin.json: 'version' must not be empty".to_string());
         }
+        if !is_valid_semver(&self.version) {
+            return Err(format!(
+                "plugin.json: 'version' must match MAJOR.MINOR.PATCH (e.g. 1.0.0), got '{}'",
+                self.version
+            ));
+        }
+
+        // name: non-empty + max length
         if self.name.trim().is_empty() {
             return Err("plugin.json: 'name' must not be empty".to_string());
         }
+        if self.name.len() > 64 {
+            return Err(format!(
+                "plugin.json: 'name' must be ≤ 64 characters, got {}",
+                self.name.len()
+            ));
+        }
+
         Ok(())
     }
+}
+
+/// Returns true if `id` matches `[a-z0-9][a-z0-9-]*`.
+fn is_valid_plugin_id(id: &str) -> bool {
+    let mut chars = id.chars();
+    match chars.next() {
+        Some(c) if c.is_ascii_lowercase() || c.is_ascii_digit() => {}
+        _ => return false,
+    }
+    chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+}
+
+/// Returns true if `version` matches `\d+\.\d+\.\d+` (basic semver).
+fn is_valid_semver(version: &str) -> bool {
+    let parts: Vec<&str> = version.split('.').collect();
+    parts.len() == 3
+        && parts
+            .iter()
+            .all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_digit()))
 }
 
 /// Parse and validate a `plugin.json` file.
@@ -131,6 +177,96 @@ mod tests {
         assert!(m.permissions.network);
         assert_eq!(m.commands, vec!["open-browser", "search-web"]);
         assert_eq!(m.endpoint, Some("http://localhost:8080".to_string()));
+    }
+
+    #[test]
+    fn validate_rejects_path_traversal_id() {
+        let m = PluginManifest {
+            id: "../hack".to_string(),
+            version: "1.0.0".to_string(),
+            name: "X".to_string(),
+            description: "".to_string(),
+            author: "".to_string(),
+            commands: vec![],
+            agents: vec![],
+            capabilities: vec![],
+            permissions: PluginPermissions::default(),
+            endpoint: None,
+            signature: None,
+        };
+        assert!(m.validate().is_err());
+    }
+
+    #[test]
+    fn validate_rejects_uppercase_id() {
+        let m = PluginManifest {
+            id: "MyPlugin".to_string(),
+            version: "1.0.0".to_string(),
+            name: "X".to_string(),
+            description: "".to_string(),
+            author: "".to_string(),
+            commands: vec![],
+            agents: vec![],
+            capabilities: vec![],
+            permissions: PluginPermissions::default(),
+            endpoint: None,
+            signature: None,
+        };
+        assert!(m.validate().is_err());
+    }
+
+    #[test]
+    fn validate_accepts_valid_id_with_dashes() {
+        let m = PluginManifest {
+            id: "my-plugin-123".to_string(),
+            version: "1.0.0".to_string(),
+            name: "X".to_string(),
+            description: "".to_string(),
+            author: "".to_string(),
+            commands: vec![],
+            agents: vec![],
+            capabilities: vec![],
+            permissions: PluginPermissions::default(),
+            endpoint: None,
+            signature: None,
+        };
+        assert!(m.validate().is_ok());
+    }
+
+    #[test]
+    fn validate_rejects_non_semver_version() {
+        let m = PluginManifest {
+            id: "ok-id".to_string(),
+            version: "abc".to_string(),
+            name: "X".to_string(),
+            description: "".to_string(),
+            author: "".to_string(),
+            commands: vec![],
+            agents: vec![],
+            capabilities: vec![],
+            permissions: PluginPermissions::default(),
+            endpoint: None,
+            signature: None,
+        };
+        assert!(m.validate().is_err());
+    }
+
+    #[test]
+    fn validate_rejects_name_too_long() {
+        let m = PluginManifest {
+            id: "ok-id".to_string(),
+            version: "1.0.0".to_string(),
+            name: "A".repeat(65),
+            description: "".to_string(),
+            author: "".to_string(),
+            commands: vec![],
+            agents: vec![],
+            capabilities: vec![],
+            permissions: PluginPermissions::default(),
+            endpoint: None,
+            signature: None,
+        };
+        assert!(m.validate().is_err());
     }
 
     #[test]

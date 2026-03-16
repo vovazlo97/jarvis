@@ -118,22 +118,52 @@ fn main() -> Result<(), String> {
     );
 
     // scan plugins + load their command packs before registry is populated
+    // Scans both bundled (APP_DIR/plugins/) and user-installed (APP_CONFIG_DIR/plugins/).
     {
         use jarvis_core::plugin::manifest;
-        let plugins_dir = APP_DIR.join("plugins");
-        if plugins_dir.exists() {
-            let manifests = manifest::scan_plugins_dir(&plugins_dir);
+        let bundled_plugins_dir = APP_DIR.join("plugins");
+        let user_plugins_dir = config::user_plugins_dir();
+
+        for (plugins_dir, label) in [
+            (&bundled_plugins_dir, "bundled"),
+            (&user_plugins_dir, "user-installed"),
+        ] {
+            if !plugins_dir.exists() {
+                info!(
+                    "PluginLoader: {} plugins/ directory not found — skipping",
+                    label
+                );
+                continue;
+            }
+            let manifests = manifest::scan_plugins_dir(plugins_dir);
             info!(
-                "PluginLoader: found {} plugin(s) in plugins/",
-                manifests.len()
+                "PluginLoader: found {} {} plugin(s)",
+                manifests.len(),
+                label
             );
             for m in &manifests {
-                info!("  Plugin loaded: {} v{} (id={})", m.name, m.version, m.id);
+                info!(
+                    "  Plugin loaded: {} v{} (id={}, source={})",
+                    m.name, m.version, m.id, label
+                );
                 let cmd_dir = plugins_dir.join(&m.id).join("commands");
                 if cmd_dir.exists() {
-                    // pass a nonexistent user_dir so only the plugin's bundled commands load
                     let no_user = std::path::PathBuf::from("__no_user_override__");
                     let plugin_cmds = commands::parse_commands_from_dirs(&cmd_dir, &no_user);
+                    // Fix #5: warn if plugin declares process commands but lacks processes permission
+                    if !m.permissions.processes {
+                        for pack in &plugin_cmds {
+                            for cmd in &pack.commands {
+                                if cmd.cmd_type == "ahk" || cmd.cmd_type == "cli" {
+                                    warn!(
+                                        "PluginLoader: plugin '{}' command '{}' spawns a process \
+                                         but permissions.processes == false",
+                                        m.id, cmd.id
+                                    );
+                                }
+                            }
+                        }
+                    }
                     info!(
                         "  PluginLoader: {} command pack(s) from plugin '{}'",
                         plugin_cmds.len(),
@@ -142,8 +172,6 @@ fn main() -> Result<(), String> {
                     cmds.extend(plugin_cmds);
                 }
             }
-        } else {
-            info!("PluginLoader: plugins/ directory not found — skipping");
         }
     }
 
@@ -255,6 +283,47 @@ fn main() -> Result<(), String> {
                 info!("Received text command: {}", text);
                 if let Err(e) = text_cmd_tx.send(text) {
                     error!("Failed to send text command to app: {}", e);
+                }
+            }
+            IpcAction::PluginInstalled { id } => {
+                info!(
+                    "Received PluginInstalled for '{}' — scanning user plugins",
+                    id
+                );
+                let user_plugins_dir = config::user_plugins_dir();
+                let plugin_dir = user_plugins_dir.join(&id);
+                if plugin_dir.exists() {
+                    use jarvis_core::plugin::manifest;
+                    if let Ok(m) = manifest::load(&plugin_dir.join("plugin.json")) {
+                        let cmd_dir = plugin_dir.join("commands");
+                        if cmd_dir.exists() {
+                            let no_user = std::path::PathBuf::from("__no_user_override__");
+                            let new_packs = commands::parse_commands_from_dirs(&cmd_dir, &no_user);
+                            info!(
+                                "PluginInstalled hot-reload: {} command pack(s) from '{}'",
+                                new_packs.len(),
+                                m.id
+                            );
+                            let mut all_cmds = command_registry::get_snapshot();
+                            all_cmds.extend(new_packs);
+                            command_registry::load(all_cmds.clone());
+                            let reload_rt = Arc::clone(&rt_for_reload);
+                            std::thread::spawn(move || {
+                                if let Err(e) = reload_rt.block_on(intent::reinit(&all_cmds)) {
+                                    error!(
+                                        "Intent classifier reload after plugin install failed: {}",
+                                        e
+                                    );
+                                }
+                            });
+                        } else {
+                            info!("PluginInstalled: plugin '{}' has no commands/ dir", id);
+                        }
+                    } else {
+                        warn!("PluginInstalled: failed to load manifest for '{}'", id);
+                    }
+                } else {
+                    warn!("PluginInstalled: plugin dir not found for '{}'", id);
                 }
             }
             IpcAction::Ping => {

@@ -8,10 +8,11 @@
         version: string
         author: string
         tags: string[]
-        trust_level: "verified" | "community" | "experimental"
+        trust_level: string
         homepage: string | null
     }
     export let installed: boolean = false
+    export let installing: boolean = false
 
     const dispatch = createEventDispatcher()
 </script>
@@ -36,9 +37,11 @@
         <button
             class="install-btn"
             class:installed
+            class:installing
+            disabled={installing}
             on:click={() => dispatch("toggle")}
         >
-            {installed ? "Uninstall" : "Install"}
+            {installing ? "Installing…" : installed ? "Uninstall" : "Install"}
         </button>
     </div>
 </div>
@@ -165,6 +168,17 @@
             background: rgba(255,100,100,0.08);
             color: #ff6464;
         }
+    }
+
+    &.installing {
+        border-color: rgba(255,255,255,0.1);
+        background: rgba(255,255,255,0.03);
+        color: rgba(255,255,255,0.25);
+        cursor: not-allowed;
+    }
+
+    &:disabled {
+        cursor: not-allowed;
     }
 }
 </style>
