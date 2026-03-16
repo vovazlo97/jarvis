@@ -23,6 +23,9 @@ A privacy-first voice assistant built with Rust and Tauri. Speak a command — J
 | **Scripting without code** | Build automations (open app → wait → play music) entirely from the GUI |
 | **Custom voice responses** | Assign specific audio responses per command or script |
 | **Sound Manager** | Browse, import and preview voice pack sounds from Settings |
+| **Command Dispatcher** | Namespace routing via ID prefix (`system.*`, `plugin.*`); priority tie-breaking (u8 field) |
+| **LLM Fallback (Slow Path)** | When a command can't be recognized, Ollama answers asynchronously — displayed as a GUI toast. Fast Path latency is never affected (ADR-016) |
+| **Plugin Marketplace** | Browse, install, and manage community plugins from the GUI |
 
 **Example:** Say *"work mode"* → JARVIS opens Chrome with YouTube, waits 2 seconds, then starts your Spotify playlist — all configured through the GUI, no code needed.
 

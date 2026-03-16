@@ -1,6 +1,6 @@
 # Jarvis Architecture
 
-> Version: 0.6.0 (Phase F1) · Stack: Rust 1.75+ / Tauri / Vosk / Vite + Svelte + TypeScript
+> Version: 0.6.0 (Phase F1–F3) · Stack: Rust 1.75+ / Tauri / Vosk / Vite + Svelte + TypeScript
 
 ## Overview
 
@@ -103,7 +103,7 @@ Namespace is encoded as the dot-prefix of the command ID:
 
 ### Priority field
 
-`JCommand.priority: u32` (default = 0). Used as a tie-breaker when two commands have equal fuzzy score. Higher = more preferred. Recommended values:
+`JCommand.priority: u8` (default = 0, range 0–255). Used as a tie-breaker when two commands have equal fuzzy score. Higher = more preferred. Recommended values:
 
 | Priority | Context |
 |---|---|

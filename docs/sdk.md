@@ -47,6 +47,7 @@ All events have an `"event"` tag field with a snake_case discriminant.
 | `"stopping"` | — | App shutting down |
 | `"pong"` | — | Response to a `ping` action |
 | `"reveal_window"` | — | GUI should focus/reveal itself |
+| `"llm_response"` | `text: string` | LLM Slow Path replied to an ambiguous command (ADR-016) |
 | `"error"` | `message: string` | Pipeline error |
 
 **`AssistantState`** values: `"idle"` → `"activated"` → `"listening"` → `"processing"` → `"responding"` → `"idle"`

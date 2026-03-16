@@ -11,6 +11,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.6.0] — 2026-03-17
+
+### Added — Phase F1: Lua/Commands Production Quality
+- Lua sandbox production hardening: timeout enforcement, `jarvis.fs` path escape guard, state persistence via command-scoped JSON
+- 4 Lua engine unit tests: minimal sandbox, state persistence, timeout, FS escape
+
+### Added — Phase E4: Plugin Marketplace MVP
+- `fetch_marketplace` + `install_plugin` Tauri commands for plugin catalog browsing and install
+- Marketplace UI tab with plugin cards, trust badges, and install controls
+- Marketplace degraded mode: graceful fallback when registry is unreachable
+- Plugin lifecycle management: enable/disable/uninstall/install from ZIP or URL
+
+### Added — Phase F1.5: Command Dispatcher (ADR-015)
+- `dispatcher` module (`jarvis-core`): `namespace_of(id)` extracts dot-prefix namespace; `DispatchRoute` struct
+- `JCommand.priority: u8` (default = 0) — tie-breaker when two commands share equal fuzzy score
+- Namespace encoding: `system.open_browser` → namespace `system`; IDs without dot → namespace `default` (backward compatible)
+- `dispatcher::route()` replaces inline routing in `fast_path.rs` — zero-cost reorganization, no new I/O
+
+### Added — Phase F2: Intent Pipeline Wiring
+- `DISPATCHER_CONFIDENCE_THRESHOLD = 0.70` in `config.rs`
+- Confidence routing in Fast Path: ≥0.80 direct dispatch, 0.70–0.80 dispatch with warn log, <0.70 → fuzzy fallback
+
+### Added — Phase F3: LLM Slow Path Fallback (ADR-016)
+- `JarvisEvent::CommandAmbiguous { text, confidence }` — published by Fast Path when both intent and fuzzy fail
+- `IpcEvent::LlmResponse { text }` — sent to GUI after Ollama responds
+- `llm.rs` in `jarvis-app`: async Ollama HTTP client (`localhost:11434/api/chat`), 30s timeout, graceful degraded (unavailable Ollama → warn log, no crash)
+- Slow Path LLM subscriber in `main.rs`: `std::thread::spawn` loop + per-request `tokio::spawn` so 30s Ollama calls never block the event loop
+- `llmResponse` Svelte store + dismissible toast in GUI (10s auto-hide, manual close)
+- Fast Path latency invariant fully preserved — zero wait for LLM response
+
+### Fixed
+- 7 `cargo clippy --all-targets` warnings: `items_after_test_module` (×4 files), `clone_on_copy`, `module_inception`, `bool_assert_comparison`
+
+### Documentation
+- ADR-015 (Namespace via ID prefix) in `docs/MEMORY.md`
+- ADR-016 (LLM Slow Path fallback, operational details) in `docs/MEMORY.md`
+- `docs/architecture.md` — Dispatcher section, LLM Slow Path section, Event Bus `CommandAmbiguous` variant
+- `docs/plugin-authoring.md` — namespace system, priority field, GLiNER slots
+
+---
+
 ## [0.5.0] — 2026-03-15
 
 ### Added — Phase D: GitOps
@@ -111,7 +152,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-[Unreleased]: https://github.com/vovazlo97/jarvis/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/vovazlo97/jarvis/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/vovazlo97/jarvis/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/vovazlo97/jarvis/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/vovazlo97/jarvis/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/vovazlo97/jarvis/compare/v0.2.0...v0.3.0
