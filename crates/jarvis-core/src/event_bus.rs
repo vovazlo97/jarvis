@@ -33,6 +33,11 @@ pub enum JarvisEvent {
     /// A plugin was successfully installed — hot-reload subscriber should
     /// rescan `user_plugins_dir()` and merge new commands into the registry.
     PluginInstalled { id: String },
+
+    /// Intent confidence too low AND fuzzy fallback failed.
+    /// Fast Path publishes this and returns Idle immediately (ADR-016).
+    /// Slow Path LLM subscriber handles the async response.
+    CommandAmbiguous { text: String, confidence: f64 },
 }
 
 /// Capacity of the internal event bus channel.
@@ -164,6 +169,44 @@ mod tests {
         let (tx, _rx) = tokio::sync::broadcast::channel::<JarvisEvent>(8);
         drop(_rx);
         let _ = tx.send(JarvisEvent::Listening);
+    }
+
+    #[test]
+    fn test_command_ambiguous_can_be_constructed() {
+        let e = JarvisEvent::CommandAmbiguous {
+            text: "открой броузер".to_string(),
+            confidence: 0.42,
+        };
+        match e {
+            JarvisEvent::CommandAmbiguous { text, confidence } => {
+                assert_eq!(text, "открой броузер");
+                assert!((confidence - 0.42).abs() < f64::EPSILON);
+            }
+            _ => panic!("wrong variant"),
+        }
+    }
+
+    #[test]
+    fn test_command_ambiguous_serde_tag() {
+        let e = JarvisEvent::CommandAmbiguous {
+            text: "test".to_string(),
+            confidence: 0.3,
+        };
+        let json = serde_json::to_string(&e).unwrap();
+        assert!(json.contains(r#""event":"command_ambiguous""#));
+        assert!(json.contains(r#""text":"test""#));
+    }
+
+    #[tokio::test]
+    async fn test_command_ambiguous_roundtrip() {
+        let (tx, mut rx) = tokio::sync::broadcast::channel::<JarvisEvent>(8);
+        tx.send(JarvisEvent::CommandAmbiguous {
+            text: "hello".into(),
+            confidence: 0.55,
+        })
+        .unwrap();
+        let received = rx.recv().await.unwrap();
+        assert!(matches!(received, JarvisEvent::CommandAmbiguous { .. }));
     }
 
     #[test]

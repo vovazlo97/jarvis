@@ -4,8 +4,11 @@ use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-static COMMANDS: Lazy<Vec<JCommandsList>> =
-    Lazy::new(|| commands::parse_commands().unwrap_or_default());
+static COMMANDS: Lazy<Vec<JCommandsList>> = Lazy::new(|| {
+    commands::parse_commands()
+        .map(|(c, _)| c)
+        .unwrap_or_default()
+});
 
 #[tauri::command]
 pub fn get_commands_count() -> usize {

@@ -11,6 +11,7 @@ export const ipcConnected = writable(false)
 export const lastRecognizedText = writable("")
 export const lastExecutedCommand = writable("")
 export const lastError = writable("")
+export const llmResponse = writable<string | null>(null)
 
 // ### CONNECTION ###
 
@@ -132,6 +133,13 @@ function handleEvent(data: any) {
         case "reveal_window":
             // bring window to foreground
             revealWindow()
+            break
+
+        case "llm_response":
+            // Slow Path LLM reply for an ambiguous command (ADR-016)
+            if (data.text) {
+                llmResponse.set(data.text)
+            }
             break
     }
 }

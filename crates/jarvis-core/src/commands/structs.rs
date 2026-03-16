@@ -74,6 +74,12 @@ pub struct JCommand {
     #[serde(default)]
     pub allow_chaining: bool,
 
+    /// Tie-breaker priority for fuzzy matching (0–255, default 0).
+    /// When two commands score identically, the one with higher priority wins.
+    /// Recommended values: 0 = default/legacy, 10–50 = plugin, 100 = system.
+    #[serde(default)]
+    pub priority: u8,
+
     // CACHE
     #[serde(skip, default)]
     sounds_cache: RwLock<HashMap<String, Arc<Vec<String>>>>,
@@ -108,6 +114,7 @@ impl Clone for JCommand {
             slots: self.slots.clone(),
             response_sound: self.response_sound.clone(),
             allow_chaining: self.allow_chaining,
+            priority: self.priority,
 
             // empty caches for cloned instance
             sounds_cache: RwLock::new(HashMap::new()),
@@ -179,6 +186,7 @@ impl JCommand {
             slots: std::collections::HashMap::new(),
             response_sound: String::new(),
             allow_chaining: false,
+            priority: 0,
             sounds_cache: Default::default(),
             phrases_cache: Default::default(),
         }

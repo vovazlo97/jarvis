@@ -19,6 +19,8 @@ rand.workspace = true
 parking_lot.workspace = true
 
 tokio = { version = "1", features = ["rt-multi-thread"] }
+reqwest = { workspace = true }
+serde = { workspace = true }
 
 [target.'cfg(windows)'.dependencies.winit]
 version = "0.30"

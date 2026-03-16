@@ -6,7 +6,7 @@ use std::sync::Arc;
 // include core
 use jarvis_core::{
     audio, audio_processing, command_registry, commands, config, db, i18n, intent,
-    ipc::{self, IpcAction},
+    ipc::{self, IpcAction, IpcEvent},
     listener, models, recorder, scripts, stt, voices, APP_CONFIG_DIR, APP_DIR, APP_LOG_DIR, DB,
 };
 
@@ -18,6 +18,7 @@ mod log;
 // include app
 mod app;
 mod fast_path;
+mod llm;
 
 // include tray
 // @TODO. macOS currently not supported for tray functionality.
@@ -95,7 +96,13 @@ fn main() -> Result<(), String> {
     // init commands
     info!("Initializing commands.");
     let mut cmds = match commands::parse_commands() {
-        Ok(c) => c,
+        Ok((c, load_errors)) => {
+            for msg in load_errors {
+                error!("Command load error: {}", msg);
+                ipc::send(IpcEvent::Error { message: msg });
+            }
+            c
+        }
         Err(e) => {
             warn!(
                 "Failed to parse commands: {}. Starting with empty command list.",
@@ -149,7 +156,12 @@ fn main() -> Result<(), String> {
                 let cmd_dir = plugins_dir.join(&m.id).join("commands");
                 if cmd_dir.exists() {
                     let no_user = std::path::PathBuf::from("__no_user_override__");
-                    let plugin_cmds = commands::parse_commands_from_dirs(&cmd_dir, &no_user);
+                    let (plugin_cmds, plugin_errors) =
+                        commands::parse_commands_from_dirs(&cmd_dir, &no_user);
+                    for msg in plugin_errors {
+                        error!("Plugin '{}' command load error: {}", m.id, msg);
+                        ipc::send(IpcEvent::Error { message: msg });
+                    }
                     // Fix #5: warn if plugin declares process commands but lacks processes permission
                     if !m.permissions.processes {
                         for pack in &plugin_cmds {
@@ -254,7 +266,11 @@ fn main() -> Result<(), String> {
             IpcAction::ReloadCommands => {
                 info!("Received reload commands request — reloading from disk");
                 match commands::parse_commands() {
-                    Ok(new_cmds) => {
+                    Ok((new_cmds, reload_errors)) => {
+                        for msg in reload_errors {
+                            error!("Command reload error: {}", msg);
+                            ipc::send(IpcEvent::Error { message: msg });
+                        }
                         command_registry::load(new_cmds);
                         info!("Commands reloaded successfully");
                         // Merge script virtual commands so the intent classifier
@@ -298,7 +314,12 @@ fn main() -> Result<(), String> {
                         let cmd_dir = plugin_dir.join("commands");
                         if cmd_dir.exists() {
                             let no_user = std::path::PathBuf::from("__no_user_override__");
-                            let new_packs = commands::parse_commands_from_dirs(&cmd_dir, &no_user);
+                            let (new_packs, pack_errors) =
+                                commands::parse_commands_from_dirs(&cmd_dir, &no_user);
+                            for msg in pack_errors {
+                                error!("PluginInstalled '{}' command load error: {}", m.id, msg);
+                                ipc::send(IpcEvent::Error { message: msg });
+                            }
                             info!(
                                 "PluginInstalled hot-reload: {} command pack(s) from '{}'",
                                 new_packs.len(),
@@ -331,6 +352,57 @@ fn main() -> Result<(), String> {
             }
         }
     });
+
+    // ### Slow Path — LLM subscriber (ADR-016)
+    // Receives CommandAmbiguous from the Event Bus, calls Ollama async,
+    // and sends IpcEvent::LlmResponse to the GUI.
+    // Runs on its own thread to avoid blocking the audio pipeline or IPC server.
+    {
+        use jarvis_core::event_bus::{self, JarvisEvent};
+        use tokio::sync::broadcast::error::RecvError;
+
+        let llm_rt = Arc::clone(&rt);
+        std::thread::spawn(move || {
+            llm_rt.block_on(async move {
+                let mut rx = event_bus::subscribe();
+                loop {
+                    match rx.recv().await {
+                        Ok(JarvisEvent::CommandAmbiguous { text, confidence }) => {
+                            let model = llm::DEFAULT_LLM_MODEL;
+                            info!(
+                                "SlowPath[LLM]: ambiguous '{}' (conf={:.2}) → Ollama '{}'",
+                                text, confidence, model
+                            );
+                            // Spawn per-request so the loop keeps receiving events
+                            // while this Ollama call is in flight (up to 30s timeout).
+                            // Sequential await here would block the next CommandAmbiguous.
+                            tokio::spawn(async move {
+                                match llm::ollama_chat(&text, model).await {
+                                    Some(reply) => {
+                                        info!("SlowPath[LLM]: response ({} chars)", reply.len());
+                                        ipc::send(IpcEvent::LlmResponse { text: reply });
+                                    }
+                                    None => {
+                                        warn!(
+                                            "SlowPath[LLM]: Ollama unavailable — no response sent"
+                                        );
+                                    }
+                                }
+                            });
+                        }
+                        Ok(_) => {} // other events — ignore
+                        Err(RecvError::Lagged(n)) => {
+                            warn!("SlowPath[LLM]: dropped {} events (channel lagged)", n);
+                        }
+                        Err(RecvError::Closed) => {
+                            info!("SlowPath[LLM]: event bus closed, stopping subscriber");
+                            break;
+                        }
+                    }
+                }
+            });
+        });
+    }
 
     // start WebSocket server on the shared runtime
     let ipc_rt = Arc::clone(&rt);

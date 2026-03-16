@@ -155,6 +155,20 @@ pub fn get_options(task: Task, models: &[ModelDef]) -> Vec<BackendOption> {
     options
 }
 
+pub fn is_valid_backend(task: Task, backend_id: &str, models: &[ModelDef]) -> bool {
+    if backend_id == "none" {
+        return true;
+    }
+
+    if code_backends(task).iter().any(|b| b.id == backend_id) {
+        return true;
+    }
+
+    models
+        .iter()
+        .any(|m| m.id == backend_id && m.tasks.contains(&task))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -284,18 +298,4 @@ mod tests {
             "model with real binary must be available=true"
         );
     }
-}
-
-pub fn is_valid_backend(task: Task, backend_id: &str, models: &[ModelDef]) -> bool {
-    if backend_id == "none" {
-        return true;
-    }
-
-    if code_backends(task).iter().any(|b| b.id == backend_id) {
-        return true;
-    }
-
-    models
-        .iter()
-        .any(|m| m.id == backend_id && m.tasks.contains(&task))
 }

@@ -120,8 +120,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // parse commands
     println!("\n[*] Loading commands...");
     let cmds = match commands::parse_commands() {
-        Ok(c) => {
+        Ok((c, errors)) => {
             println!("    Loaded {} command groups", c.len());
+            for msg in errors {
+                println!("    Warning: {}", msg);
+            }
             c
         }
         Err(e) => {

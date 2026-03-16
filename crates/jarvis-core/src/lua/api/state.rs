@@ -101,11 +101,17 @@ fn load_state(path: &PathBuf) -> HashMap<String, serde_json::Value> {
         .unwrap_or_default()
 }
 
+/// Atomically write state: serialize to a temp file in the same directory, then rename.
+/// `rename` is atomic on all platforms (POSIX guarantee; Windows: same-volume rename is atomic).
+/// This prevents partial writes from corrupting `.state.json` under concurrent access.
 fn save_state(path: &PathBuf, data: &HashMap<String, serde_json::Value>) -> mlua::Result<()> {
     let json =
         serde_json::to_string_pretty(data).map_err(|e| mlua::Error::runtime(e.to_string()))?;
 
-    fs::write(path, json).map_err(|e| mlua::Error::runtime(e.to_string()))?;
+    // Write to a sibling temp file, then atomically rename into place.
+    let tmp_path = path.with_extension("state.tmp");
+    fs::write(&tmp_path, &json).map_err(|e| mlua::Error::runtime(e.to_string()))?;
+    fs::rename(&tmp_path, path).map_err(|e| mlua::Error::runtime(e.to_string()))?;
 
     Ok(())
 }

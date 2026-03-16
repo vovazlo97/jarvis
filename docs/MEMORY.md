@@ -18,13 +18,15 @@
 | ADR-012 | pvrecorder DLL loaded via explicit .library_path() pointing to exe dir | pv_recorder crate bakes compile-time OUT_DIR into binary via env!("OUT_DIR"); this path doesn't exist after installation; fix: PvRecorderBuilder::new().library_path(&APP_DIR.join("libpv_recorder.dll")); lib/windows/amd64/libpv_recorder.dll must match crate version; CI always overrides with crate build artifact | 2026-03-15 |
 | ADR-013 | Release version bumped in 4 files simultaneously | Cargo.toml [workspace.package], installer.iss #define MyAppVersion, tauri.conf.json "version", frontend/package.json "version"; installer.iss CI value overridden by /DMyAppVersion= but fallback must match; automated check absent — manual discipline required per release | 2026-03-15 |
 | ADR-014 | Plugin directory at project root `plugins/`, scanned at startup via `manifest::scan_plugins_dir()` | Plugins loaded before audio/intent init; non-fatal (invalid manifests skipped with WARN); contribution conventions in `docs/plugin-contribution.md`; plugin.json schema stable from v0.8.0 | 2026-03-15 |
+| ADR-015 | Namespace encoded in command ID via dot-prefix (`system.open_browser`, `plugin.hello.greet`) | Backward compatible — IDs without dot get namespace "default"; enables namespace-aware routing and conflict resolution; `dispatcher::namespace_of(id)` extracts prefix | 2026-03-16 |
+| ADR-016 | LLM fallback via Slow Path Event Bus only | Fast Path publishes `CommandAmbiguous { text, confidence }` and returns false (Idle) immediately; Slow Path: `std::thread::spawn` → `rt.block_on` loop → per-request `tokio::spawn` so loop stays live during 30s Ollama timeout; calls `localhost:11434/api/chat`; sends `IpcEvent::LlmResponse`; lag handled with WARN; no startup ping (Ollama is optional); GUI shows dismissible toast (10s) | 2026-03-16 |
 
 ## Current State
 
-- **Version:** 0.9.0 (Phase E4 complete → Phase E5 in progress)
-- **Active branch:** feature/phase-e4-marketplace
-- **Phase:** E5 Community & Growth (target v1.0.0)
-- **Last milestone:** TASK-E4C-9 done (2026-03-16) — Phase E4 continuation complete. Wired Marketplace frontend to real Tauri backend (removed all mock data), added uninstall_plugin + install_plugin_from_zip + install_plugin_from_url commands, per-plugin installing state, error/success toasts, manual install UI (ZIP + URL), Scripts button in Header nav, compact nav CSS.
+- **Version:** 0.6.0 (F1 → F1.5 → F2 → F3 complete)
+- **Active branch:** feature/core-stabilization-v0.6.0
+- **Phase:** F1–F3 done → next: Phase E5 Community (v1.0.0) or F4 TBD
+- **Last milestone:** Phase F3 done (2026-03-17) — LLM Slow Path async: JarvisEvent::CommandAmbiguous, Ollama HTTP client (jarvis-app/src/llm.rs), per-request tokio::spawn subscriber, IpcEvent::LlmResponse, GUI toast. 134 tests pass, clippy clean.
 
 ## Known Issues & Technical Debt
 

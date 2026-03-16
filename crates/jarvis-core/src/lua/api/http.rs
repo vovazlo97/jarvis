@@ -2,7 +2,19 @@
 
 use mlua::{Lua, Table, Value};
 use std::collections::HashMap;
-use std::time::Duration;
+use std::time::{Duration, Instant};
+
+use crate::lua::engine::SCRIPT_DEADLINE;
+
+/// Get the remaining time before the script deadline.
+/// Falls back to 30s if no deadline is set (e.g. called outside a script).
+fn remaining_timeout() -> Duration {
+    SCRIPT_DEADLINE.with(|f| {
+        f.get()
+            .and_then(|deadline| deadline.checked_duration_since(Instant::now()))
+            .unwrap_or(Duration::from_secs(30))
+    })
+}
 
 pub fn register(lua: &Lua, jarvis: &Table) -> mlua::Result<()> {
     let http = lua.create_table()?;
@@ -47,7 +59,7 @@ pub fn register(lua: &Lua, jarvis: &Table) -> mlua::Result<()> {
     // jarvis.http.json(url) - GET + parse JSON
     let json_fn = lua.create_function(|lua, url: String| {
         let client = reqwest::blocking::Client::builder()
-            .timeout(Duration::from_secs(30))
+            .timeout(remaining_timeout())
             .build()
             .map_err(|e| mlua::Error::runtime(e.to_string()))?;
 
@@ -96,7 +108,7 @@ fn http_request_with_headers(
     headers: HashMap<String, String>,
 ) -> mlua::Result<Table> {
     let client = reqwest::blocking::Client::builder()
-        .timeout(Duration::from_secs(30))
+        .timeout(remaining_timeout())
         .build()
         .map_err(|e| mlua::Error::runtime(e.to_string()))?;
 

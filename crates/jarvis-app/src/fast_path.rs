@@ -10,10 +10,11 @@
 
 use std::time::SystemTime;
 
+use jarvis_core::event_bus::JarvisEvent;
 use jarvis_core::{
     audio,
     audio_buffer::AudioRingBuffer,
-    audio_processing, command_registry, commands, config, i18n, intent,
+    audio_processing, command_registry, commands, config, dispatcher, event_bus, i18n, intent,
     ipc::{self, IpcEvent},
     recorder, scripts, slots, stt, voices, AssistantState, SOUND_DIR,
 };
@@ -271,16 +272,28 @@ pub(crate) fn execute_command(text: &str, rt: &tokio::runtime::Runtime) -> bool 
     let commands_list = command_registry::get_snapshot();
     let commands_list = &*commands_list;
 
-    let cmd_result = if let Some((intent_id, confidence)) = rt.block_on(intent::classify(text)) {
-        info!(
-            "Intent recognized: {} (confidence: {:.2})",
-            intent_id, confidence
-        );
-        intent::get_command_by_intent(commands_list, &intent_id)
-    } else {
-        info!("Intent not recognized, trying levenshtein fallback...");
-        commands::fetch_command(text, commands_list)
-    };
+    let (cmd_result, intent_confidence) =
+        if let Some((intent_id, confidence)) = rt.block_on(intent::classify(text)) {
+            let level = dispatcher::confidence_level(Some(confidence));
+            if level == dispatcher::ConfidenceLevel::Low {
+                warn!(
+                    "Low-confidence intent: {} ({:.2} < {:.2})",
+                    intent_id,
+                    confidence,
+                    jarvis_core::config::DISPATCHER_CONFIDENCE_THRESHOLD
+                );
+            } else {
+                info!(
+                    "Intent recognized: {} (confidence: {:.2})",
+                    intent_id, confidence
+                );
+            }
+            let result = intent::get_command_by_intent(commands_list, &intent_id);
+            (result, Some(confidence))
+        } else {
+            info!("Intent not recognized, trying levenshtein fallback...");
+            (commands::fetch_command(text, commands_list), None)
+        };
 
     // Intent classification complete — now entering Responding phase.
     // Emitted once regardless of which branch handles the command (found, script, not-found).
@@ -289,7 +302,16 @@ pub(crate) fn execute_command(text: &str, rt: &tokio::runtime::Runtime) -> bool 
     });
 
     if let Some((cmd_path, cmd_config)) = cmd_result {
-        info!("Command found: {:?}", cmd_path);
+        let route = dispatcher::route(&cmd_config.id, intent_confidence);
+        info!(
+            "Command found: {:?} (route: {:?}, priority: {}, confidence: {})",
+            cmd_path,
+            route,
+            cmd_config.priority,
+            intent_confidence
+                .map(|c| format!("{:.2}", c))
+                .unwrap_or_else(|| "fuzzy".to_string())
+        );
 
         // "script_ref" is a virtual command inserted by scripts::as_virtual_commands()
         // so the intent classifier trains on script phrases. Route to script engine.
@@ -407,9 +429,14 @@ pub(crate) fn execute_command(text: &str, rt: &tokio::runtime::Runtime) -> bool 
             }
         }
     } else {
-        // Intent not recognized AND fuzzy fallback failed — play "not found" line
-        // ("Чего вы пытаетесь добиться, сэр?" — see resources/sound/jarvis-remaster/)
+        // Intent not recognized AND fuzzy fallback failed.
+        // Publish to Slow Path — LLM subscriber will attempt Ollama fallback (ADR-016).
+        // Fast Path returns immediately; LLM response arrives async via IpcEvent::LlmResponse.
         info!("No command found for: '{}'", text);
+        event_bus::publish(JarvisEvent::CommandAmbiguous {
+            text: text.to_string(),
+            confidence: intent_confidence.unwrap_or(0.0),
+        });
         voices::play_not_found();
         // Reset speech recognizer immediately: prevents the not-found sound echo from
         // being fed into an already-full Vosk buffer on the next recognition pass.

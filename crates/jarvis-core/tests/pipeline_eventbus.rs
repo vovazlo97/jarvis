@@ -157,10 +157,7 @@ async fn test_state_changed_carries_correct_state() {
         AssistantState::Responding,
         AssistantState::Idle,
     ] {
-        tx.send(JarvisEvent::StateChanged {
-            state: state.clone(),
-        })
-        .unwrap();
+        tx.send(JarvisEvent::StateChanged { state }).unwrap();
 
         match rx.recv().await.unwrap() {
             JarvisEvent::StateChanged { state: received } => {

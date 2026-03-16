@@ -47,6 +47,12 @@ pub enum IpcEvent {
     StateChanged {
         state: crate::state::AssistantState,
     },
+
+    /// LLM Slow Path produced a response for an ambiguous command (ADR-016).
+    /// Published by the Slow Path subscriber after Ollama/OpenAI returns.
+    LlmResponse {
+        text: String,
+    },
 }
 
 // Actions sent from GUI to jarvis-app
